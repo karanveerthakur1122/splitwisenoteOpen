@@ -80,28 +80,38 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        glass: "var(--glass-radius)",
+        "glass-sm": "var(--glass-radius-sm)",
+        "glass-lg": "var(--glass-radius-lg)",
+      },
+      backdropBlur: {
+        glass: "var(--glass-blur)",
+        "glass-sm": "var(--glass-blur-sm)",
+        "glass-lg": "var(--glass-blur-lg)",
       },
       keyframes: {
         "accordion-down": {
-          from: {
-            height: "0",
-          },
-          to: {
-            height: "var(--radix-accordion-content-height)",
-          },
+          from: { height: "0" },
+          to: { height: "var(--radix-accordion-content-height)" },
         },
         "accordion-up": {
-          from: {
-            height: "var(--radix-accordion-content-height)",
-          },
-          to: {
-            height: "0",
-          },
+          from: { height: "var(--radix-accordion-content-height)" },
+          to: { height: "0" },
+        },
+        "glass-float": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-3px)" },
+        },
+        "glass-shimmer": {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
         },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "glass-float": "glass-float 4s ease-in-out infinite",
+        "glass-shimmer": "glass-shimmer 3s ease-in-out infinite",
       },
     },
   },
