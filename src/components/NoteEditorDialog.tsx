@@ -46,6 +46,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
 
   if (!note) return null;
 
+  const isOwner = note.user_id === user?.id;
   const colorClass = note.color === "default" ? "bg-card" : `bg-note-${note.color}`;
 
   return (
