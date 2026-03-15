@@ -39,7 +39,16 @@ function useProgressiveRender<T>(items: T[], batchSize = BATCH_SIZE) {
   return items.slice(0, visibleCount);
 }
 
-const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onClickNote, onShare, loading, expensesByNote = {}, profileMap = {} }: NoteGridProps) => {
+const NoteSkeletonCard = () => (
+  <div className="glass-elevated rounded-xl p-4 space-y-3 animate-in fade-in duration-300">
+    <Skeleton className="h-5 w-3/4" />
+    <Skeleton className="h-3 w-full" />
+    <Skeleton className="h-3 w-5/6" />
+    <Skeleton className="h-3 w-2/3" />
+  </div>
+);
+
+const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onClickNote, onShare, loading, isCreating = false, expensesByNote = {}, profileMap = {} }: NoteGridProps) => {
   const visibleOther = useProgressiveRender(otherNotes);
   const visibleShared = useProgressiveRender(sharedNotes);
 
