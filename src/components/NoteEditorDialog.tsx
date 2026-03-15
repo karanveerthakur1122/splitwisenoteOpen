@@ -110,7 +110,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
                   <Tooltip key={pu.userId}>
                     <TooltipTrigger asChild>
                       <div className="relative">
-                        <Avatar className="h-7 w-7 ring-2" style={{ ringColor: pu.color }}>
+                        <Avatar className="h-7 w-7" style={{ outline: `2px solid ${pu.color}`, outlineOffset: '1px' }}>
                           <AvatarFallback
                             className="text-[10px] font-semibold"
                             style={{ backgroundColor: pu.color, color: "white" }}
