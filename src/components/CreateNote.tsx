@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { Plus, Pin, Palette, CheckSquare } from "lucide-react";
+import { Plus, Pin, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import NoteColorPicker from "./NoteColorPicker";
 
@@ -41,48 +39,41 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
     setShowColorPicker(false);
   };
 
-  const noteColorClass = color === "default" ? "bg-card" : `bg-note-${color}`;
-
   return (
     <div className="max-w-xl mx-auto mb-8 px-4" ref={containerRef}>
-      <div
-        className={cn(
-          "rounded-lg border shadow-card transition-shadow hover:shadow-card-hover",
-          noteColorClass
-        )}
-      >
+      <div className="glass-elevated overflow-hidden">
         {!expanded ? (
           <button
             onClick={() => setExpanded(true)}
-            className="flex w-full items-center gap-3 px-4 py-3 text-muted-foreground"
+            className="flex w-full items-center gap-3 px-5 py-4 text-muted-foreground hover:text-foreground transition-colors relative z-10"
           >
             <Plus className="h-5 w-5" />
-            <span className="text-sm">Take a note...</span>
+            <span className="text-sm font-medium">Take a note...</span>
           </button>
         ) : (
-          <div className="p-4 space-y-2">
+          <div className="p-5 space-y-3 relative z-10">
             <div className="flex items-center gap-2">
-              <Input
+              <input
                 placeholder="Title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="border-0 bg-transparent px-0 text-base font-medium focus-visible:ring-0 placeholder:text-muted-foreground/60"
+                className="flex-1 bg-transparent text-base font-semibold outline-none text-foreground placeholder:text-muted-foreground/50"
                 autoFocus
               />
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsPinned(!isPinned)}
-                className={cn("shrink-0", isPinned && "text-primary")}
+                className={cn("shrink-0 hover:bg-white/10", isPinned && "text-primary")}
               >
                 <Pin className="h-4 w-4" fill={isPinned ? "currentColor" : "none"} />
               </Button>
             </div>
-            <Textarea
+            <textarea
               placeholder="Take a note..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="border-0 bg-transparent px-0 resize-none min-h-[60px] focus-visible:ring-0 placeholder:text-muted-foreground/60"
+              className="w-full bg-transparent resize-none min-h-[60px] outline-none text-sm text-foreground placeholder:text-muted-foreground/50 leading-relaxed"
               rows={3}
             />
             <div className="flex items-center justify-between pt-1">
@@ -90,7 +81,7 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-8 w-8 hover:bg-white/10"
                   onClick={() => setShowColorPicker(!showColorPicker)}
                 >
                   <Palette className="h-4 w-4" />
@@ -105,9 +96,12 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
                   />
                 )}
               </div>
-              <Button variant="ghost" size="sm" onClick={handleClose}>
+              <button
+                onClick={handleClose}
+                className="glass-button px-4 py-1.5 text-sm font-medium text-foreground"
+              >
                 Close
-              </Button>
+              </button>
             </div>
           </div>
         )}

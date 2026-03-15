@@ -1,6 +1,5 @@
 import { StickyNote, Search, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -25,21 +24,22 @@ const Header = ({ searchQuery, onSearchChange }: HeaderProps) => {
     .toUpperCase() || user?.email?.[0]?.toUpperCase() || "?";
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-card/80 backdrop-blur-md">
-      <div className="flex h-16 items-center gap-4 px-4 md:px-6">
-        <div className="flex items-center gap-2 text-primary">
-          <StickyNote className="h-6 w-6" />
-          <span className="text-xl font-bold font-display hidden sm:inline">KeepNotes</span>
+    <header className="sticky top-0 z-30 mx-3 mt-3 md:mx-6 md:mt-4">
+      <div className="glass-elevated flex h-[60px] items-center gap-4 px-5 rounded-[20px]">
+        <div className="flex items-center gap-2.5 text-primary">
+          <StickyNote className="h-5 w-5" />
+          <span className="text-lg font-semibold font-display hidden sm:inline tracking-tight">KeepNotes</span>
         </div>
 
         <div className="flex-1 max-w-2xl mx-auto">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
+            <input
+              type="text"
               placeholder="Search notes..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="pl-10 bg-secondary border-0 focus-visible:ring-1"
+              className="glass-input w-full h-9 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none"
             />
           </div>
         </div>
@@ -47,20 +47,20 @@ const Header = ({ searchQuery, onSearchChange }: HeaderProps) => {
         <div className="flex items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full">
+              <button className="glass-button rounded-full p-0.5 outline-none">
                 <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                  <AvatarFallback className="bg-primary/20 text-primary text-xs font-semibold">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-              </Button>
+              </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="w-48 glass-modal border-0 p-1.5">
               <div className="px-2 py-1.5 text-sm text-muted-foreground truncate">
                 {user?.email}
               </div>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={signOut} className="gap-2 cursor-pointer text-destructive">
+              <DropdownMenuSeparator className="bg-white/10" />
+              <DropdownMenuItem onClick={signOut} className="gap-2 cursor-pointer text-destructive rounded-lg">
                 <LogOut className="h-4 w-4" />
                 Sign out
               </DropdownMenuItem>

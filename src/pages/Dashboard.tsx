@@ -10,7 +10,6 @@ import { useAllExpenses } from "@/hooks/useAllExpenses";
 import { supabase } from "@/integrations/supabase/client";
 import InstallBanner from "@/components/InstallBanner";
 
-// Lazy load heavy dialogs
 const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
 const ShareDialog = lazy(() => import("@/components/ShareDialog"));
 
@@ -72,7 +71,7 @@ const Dashboard = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen glass-noise">
       <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} />
       <main className="pt-6">
         <CreateNote onCreateNote={createNote} />
