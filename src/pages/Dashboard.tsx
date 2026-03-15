@@ -16,7 +16,7 @@ const ShareDialog = lazy(() => import("@/components/ShareDialog"));
 const Dashboard = () => {
   const { user } = useAuth();
   const {
-    pinnedNotes, otherNotes, sharedWithMe, loading, searchQuery, setSearchQuery,
+    pinnedNotes, otherNotes, sharedWithMe, loading, isCreating, searchQuery, setSearchQuery,
     createNote, updateNote, deleteNote,
     generateShareToken, removeShareToken,
     addCollaborator, removeCollaborator, updateCollaboratorPermission, getCollaborators,
@@ -84,6 +84,7 @@ const Dashboard = () => {
           onClickNote={setEditingNote}
           onShare={setSharingNote}
           loading={loading}
+          isCreating={isCreating}
           expensesByNote={expensesByNote}
           profileMap={profileMap}
         />

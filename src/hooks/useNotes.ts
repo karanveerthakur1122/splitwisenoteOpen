@@ -38,6 +38,7 @@ export const useNotes = (showArchived = false) => {
   const { user } = useAuth();
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isCreating, setIsCreating] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Load from IndexedDB first, then sync from server
@@ -92,6 +93,7 @@ export const useNotes = (showArchived = false) => {
 
   const createNote = async (note: Partial<Note>) => {
     if (!user) return null;
+    setIsCreating(true);
     const { data, error } = await supabase
       .from("notes")
       .insert({ ...note, user_id: user.id })
@@ -99,6 +101,7 @@ export const useNotes = (showArchived = false) => {
       .single();
     if (error) {
       toast.error("Failed to create note");
+      setIsCreating(false);
       return null;
     }
     const newNote = data as Note;
@@ -108,6 +111,7 @@ export const useNotes = (showArchived = false) => {
       await db.notes.put({ ...newNote, _localVersion: 0, _synced: true } as LocalNote);
     } catch {}
     await fetchNotes();
+    setIsCreating(false);
     return newNote;
   };
 
@@ -340,6 +344,7 @@ export const useNotes = (showArchived = false) => {
     pinnedNotes,
     otherNotes,
     loading,
+    isCreating,
     searchQuery,
     setSearchQuery,
     createNote,
