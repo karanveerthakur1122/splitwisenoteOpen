@@ -185,6 +185,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
                   onAnalyzeExpenses({ ...note, title, content });
                 }
               }}
+              id="analyze-expenses-btn"
             >
               <Receipt className="h-4 w-4" />
               Analyze Expenses

@@ -40,7 +40,12 @@ const Dashboard = () => {
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
   const [quotaErrorType, setQuotaErrorType] = useState("AI_QUOTA_EXCEEDED");
 
+  // Request lock ref
+  const [analyzeDisabled, setAnalyzeDisabled] = useState(false);
+
   const handleAnalyzeExpenses = async (note: Note) => {
+    if (analyzeDisabled) return;
+    setAnalyzeDisabled(true);
     setExpenseDialogOpen(true);
     setExpenseLoading(true);
     setExpenseError(null);
@@ -48,18 +53,18 @@ const Dashboard = () => {
     setSettlements([]);
 
     try {
+      // Token estimate warning
+      const estTokens = Math.ceil(note.content.length / 4);
+      if (estTokens > 500) {
+        toast.warning("Large note detected. Content will be truncated to save tokens.");
+      }
+
       const { data, error } = await supabase.functions.invoke("parse-expenses", {
         body: { noteContent: note.content },
       });
 
       if (error) {
         const errMsg = typeof error === 'object' && 'message' in error ? error.message : String(error);
-        // Try to extract errorCode from response
-        if (errMsg.includes("402") || errMsg.includes("quota") || errMsg.includes("credits")) {
-          setQuotaErrorType("AI_QUOTA_EXCEEDED");
-          setQuotaDialogOpen(true);
-          throw new Error("AI quota exhausted");
-        }
         if (errMsg.includes("429") || errMsg.includes("rate limit")) {
           toast.error("Rate limit exceeded. Please try again in a moment.");
           throw new Error("Rate limit exceeded");
@@ -80,6 +85,14 @@ const Dashboard = () => {
       }
 
       if (data?.error && !data?.transactions) {
+        // Fallback: try regex parsing
+        const txns = regexFallbackParse(note.content);
+        if (txns.length > 0) {
+          setTransactions(txns);
+          setSettlements(computeSettlements(txns));
+          toast.info("AI unavailable. Used basic parser instead.");
+          return;
+        }
         throw new Error(data.error);
       }
 
@@ -90,7 +103,27 @@ const Dashboard = () => {
       setExpenseError(err.message || "Failed to analyze expenses");
     } finally {
       setExpenseLoading(false);
+      // Re-enable after 3 seconds
+      setTimeout(() => setAnalyzeDisabled(false), 3000);
     }
+  };
+
+  // Regex fallback parser
+  const regexFallbackParse = (text: string): Transaction[] => {
+    const lines = text.split("\n").filter(l => l.trim());
+    const txns: Transaction[] = [];
+    for (const line of lines) {
+      const match = line.match(/^(.+?):\s*(.+)$/);
+      if (!match) continue;
+      const payer = match[1].trim();
+      const itemsPart = match[2];
+      const itemMatches = [...itemsPart.matchAll(/(\d+(?:\.\d+)?)\s+([a-zA-Z\s]+)/g)];
+      if (itemMatches.length === 0) continue;
+      const items = itemMatches.map(m => ({ name: m[2].trim(), amount: parseFloat(m[1]) }));
+      const total = items.reduce((s, i) => s + i.amount, 0);
+      txns.push({ payer, receiver: "Group", items, total });
+    }
+    return txns;
   };
 
   if (showSettings) {

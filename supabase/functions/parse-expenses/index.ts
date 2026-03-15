@@ -6,178 +6,82 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const SYSTEM_PROMPT = `You are an expense parser. Analyze the given text and extract all financial transactions.
+const PROMPT_TEMPLATE = `You extract financial transactions from text.
+Return JSON only.
+Format:
+{"transactions":[{"payer":"name","receiver":"Group","items":[{"name":"item","amount":number}],"total":number}]}
 
-Rules:
-- Look for patterns like "Person A to Person B: amount item + amount item"
-- Also handle "Person A: amount item + amount item" (person paid for group)
-- Also handle "Person A paid X for Person B", "Person A owes Person B X", etc.
-- Extract payer, receiver, individual items with amounts, and total
-- If only one person is mentioned per line (e.g. "Karan: 15 peanut + 50 chai"), treat them as the payer with receiver as "Group"
-- Be flexible with formatting - users write casually
-- Currency is assumed to be ₹ (INR) unless specified
+User Text:
+`;
 
-Return ONLY valid JSON in this exact format, no markdown or extra text:
-{"transactions": [{"payer": "string", "receiver": "string", "items": [{"name": "string", "amount": number}], "total": number}]}`;
+const DEFAULT_MODEL = "gemini-1.5-flash";
+const MAX_INPUT_CHARS = 2000;
+const MAX_OUTPUT_TOKENS = 200;
 
-interface ResolvedConfig {
-  providerKey: string;
-  apiKey: string;
-  model: string;
-  providerId: string;
-  source: "user" | "system";
-}
+// Simple in-memory rate guard (per isolate)
+const lastRequestByUser = new Map<string, number>();
 
-async function resolveAIConfig(userId: string, supabaseAdmin: any): Promise<ResolvedConfig> {
-  // 1. Try user's active key - use separate queries to avoid join issues
-  const { data: userKeys, error: keyErr } = await supabaseAdmin
+async function resolveAPIKey(userId: string, supabaseAdmin: any): Promise<{ apiKey: string; providerId: string; model: string; source: "user" | "system" }> {
+  // Try user key
+  const { data: userKeys } = await supabaseAdmin
     .from("ai_user_keys")
-    .select("id, user_id, provider_id, api_key_encrypted, is_active")
+    .select("provider_id, api_key_encrypted")
     .eq("user_id", userId)
-    .eq("is_active", true);
-
-  console.log("User keys found:", userKeys?.length, "error:", keyErr?.message);
+    .eq("is_active", true)
+    .limit(1);
 
   if (userKeys && userKeys.length > 0) {
     const key = userKeys[0];
+    // Get user model preference
+    const { data: userModel } = await supabaseAdmin
+      .from("ai_user_models")
+      .select("model_name")
+      .eq("user_id", userId)
+      .eq("provider_id", key.provider_id)
+      .maybeSingle();
 
-    // Fetch provider separately
-    const { data: provider } = await supabaseAdmin
-      .from("ai_providers")
-      .select("id, name, provider_key, base_url")
-      .eq("id", key.provider_id)
-      .single();
+    // Force gemini-1.5-flash if no model selected
+    const model = userModel?.model_name || DEFAULT_MODEL;
 
-    console.log("Provider resolved:", provider?.provider_key, "key ends with:", key.api_key_encrypted?.slice(-4));
-
-    if (provider) {
-      // Get user's preferred model
-      const { data: userModel } = await supabaseAdmin
-        .from("ai_user_models")
-        .select("model_name")
-        .eq("user_id", userId)
-        .eq("provider_id", provider.id)
-        .maybeSingle();
-
-      const defaultModel = provider.provider_key === "gemini" ? "gemini-2.0-flash" : "gpt-4o-mini";
-
-      return {
-        providerKey: provider.provider_key,
-        apiKey: key.api_key_encrypted,
-        model: userModel?.model_name || defaultModel,
-        providerId: provider.id,
-        source: "user",
-      };
-    }
+    return { apiKey: key.api_key_encrypted, providerId: key.provider_id, model, source: "user" };
   }
 
-  // 2. Fall back to system default
+  // System fallback
   const systemKey = Deno.env.get("GEMINI_API_KEY");
   if (systemKey) {
-    const { data: defaultProvider } = await supabaseAdmin
+    const { data: provider } = await supabaseAdmin
       .from("ai_providers")
       .select("id")
       .eq("provider_key", "gemini")
       .single();
-
-    return {
-      providerKey: "gemini",
-      apiKey: systemKey,
-      model: "gemini-2.0-flash",
-      providerId: defaultProvider?.id || "",
-      source: "system",
-    };
+    return { apiKey: systemKey, providerId: provider?.id || "", model: DEFAULT_MODEL, source: "system" };
   }
 
-  throw new Error("AI_INVALID_KEY");
+  throw new Error("NO_KEY");
 }
 
-async function callGemini(apiKey: string, model: string, noteContent: string): Promise<Response> {
-  return await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          { role: "user", parts: [{ text: `${SYSTEM_PROMPT}\n\nParse this note for expense transactions:\n\n${noteContent}` }] },
-        ],
-        generationConfig: { responseMimeType: "application/json" },
-      }),
-    }
-  );
-}
-
-async function callOpenAI(apiKey: string, model: string, noteContent: string): Promise<Response> {
-  return await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: `Parse this note for expense transactions:\n\n${noteContent}` },
-      ],
-      response_format: { type: "json_object" },
-    }),
-  });
-}
-
-async function callWithRetry(
-  fn: () => Promise<Response>,
-  maxRetries: number = 3,
-  initialDelay: number = 2000
-): Promise<Response> {
-  let lastResponse: Response | null = null;
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    const response = await fn();
-
-    if (response.ok) return response;
-
-    // Only retry on 429 (rate limit)
-    if (response.status !== 429) return response;
-
-    lastResponse = response;
-
-    // Check if Gemini tells us how long to wait
-    const body = await response.text();
-    let retryDelay = initialDelay * Math.pow(2, attempt);
-    
-    try {
-      const errData = JSON.parse(body);
-      const retryInfo = errData?.error?.details?.find((d: any) => d["@type"]?.includes("RetryInfo"));
-      if (retryInfo?.retryDelay) {
-        const seconds = parseInt(retryInfo.retryDelay);
-        if (!isNaN(seconds) && seconds > 0 && seconds <= 30) {
-          retryDelay = (seconds + 1) * 1000;
-        }
-      }
-    } catch {}
-
-    console.log(`Rate limited (attempt ${attempt + 1}/${maxRetries}), retrying in ${retryDelay}ms`);
-    
-    if (attempt < maxRetries - 1) {
-      await new Promise(resolve => setTimeout(resolve, retryDelay));
-    }
+function parseGeminiError(responseBody: string, status: number): string {
+  const lower = responseBody.toLowerCase();
+  if (lower.includes("api_key_invalid") || lower.includes("api key expired") || lower.includes("api key not valid")) {
+    return "AI_INVALID_KEY";
   }
-
-  // Return a synthetic 429 response if all retries failed
-  return new Response(
-    JSON.stringify({ error: "Rate limit exceeded after retries" }),
-    { status: 429, headers: { "Content-Type": "application/json" } }
-  );
-}
-
-function mapErrorCode(status: number): string {
-  if (status === 429) return "AI_RATE_LIMIT";
-  if (status === 402 || status === 403) return "AI_QUOTA_EXCEEDED";
+  if (lower.includes("quotaexceeded") || lower.includes("quota_exceeded") || lower.includes("resource has been exhausted")) {
+    return "AI_QUOTA_EXCEEDED";
+  }
+  if (lower.includes("ratelimitexceeded") || lower.includes("rate_limit_exceeded") || status === 429) {
+    return "AI_RATE_LIMIT";
+  }
   if (status === 400 || status === 401) return "AI_INVALID_KEY";
+  if (status === 403) return "AI_QUOTA_EXCEEDED";
   return "AI_PROVIDER_DOWN";
 }
+
+const ERROR_MESSAGES: Record<string, string> = {
+  AI_INVALID_KEY: "Invalid API key. Update it in Settings → AI Settings.",
+  AI_QUOTA_EXCEEDED: "AI quota exhausted. Add a new key in Settings → AI Settings.",
+  AI_RATE_LIMIT: "Rate limit exceeded. Please wait a moment and try again.",
+  AI_PROVIDER_DOWN: "AI provider is currently unavailable.",
+};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -185,14 +89,19 @@ serve(async (req) => {
   try {
     const { noteContent } = await req.json();
 
+    if (!noteContent || typeof noteContent !== "string" || noteContent.trim().length === 0) {
+      return new Response(JSON.stringify({ error: "No content to analyze", transactions: [] }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Auth
     const authHeader = req.headers.get("Authorization");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabaseAnon = Deno.env.get("SUPABASE_ANON_KEY")!;
-
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Verify user
     let userId: string | null = null;
     if (authHeader) {
       const userClient = createClient(supabaseUrl, supabaseAnon, {
@@ -208,89 +117,116 @@ serve(async (req) => {
       });
     }
 
-    // Resolve AI config
-    let config: ResolvedConfig;
+    // Rate guard: 3 second cooldown per user
+    const now = Date.now();
+    const lastReq = lastRequestByUser.get(userId);
+    if (lastReq && now - lastReq < 3000) {
+      return new Response(JSON.stringify({ error: "Please wait a few seconds before trying again.", errorCode: "AI_RATE_LIMIT" }), {
+        status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    lastRequestByUser.set(userId, now);
+
+    // Resolve key
+    let config: Awaited<ReturnType<typeof resolveAPIKey>>;
     try {
-      config = await resolveAIConfig(userId, supabaseAdmin);
+      config = await resolveAPIKey(userId, supabaseAdmin);
     } catch {
       return new Response(JSON.stringify({
         error: "No AI API key configured. Please add one in Settings → AI Settings.",
         errorCode: "AI_INVALID_KEY",
-      }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    console.log(`Using ${config.source} key for provider ${config.providerKey}, model ${config.model}`);
+    // Truncate input
+    const truncated = noteContent.slice(0, MAX_INPUT_CHARS);
+    const inputTokenEstimate = Math.ceil(truncated.length / 4);
 
-    // Call with retry
-    const callFn = config.providerKey === "openai"
-      ? () => callOpenAI(config.apiKey, config.model, noteContent)
-      : () => callGemini(config.apiKey, config.model, noteContent);
+    console.log(`Request: user=${userId.slice(0, 8)}, model=${config.model}, source=${config.source}, est_tokens=${inputTokenEstimate}`);
 
-    let response = await callWithRetry(callFn, 3, 3000);
-
-    // If user key failed after retries, try system fallback with DIFFERENT key
-    if (!response.ok && config.source === "user") {
-      const systemKey = Deno.env.get("GEMINI_API_KEY");
-      if (systemKey && systemKey !== config.apiKey) {
-        console.log("User key failed, trying system fallback (different key)");
-        response = await callWithRetry(() => callGemini(systemKey, "gemini-2.0-flash", noteContent), 2, 3000);
-      }
-    }
+    // Single request - NO retries
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent?key=${config.apiKey}`;
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: PROMPT_TEMPLATE + truncated }] }],
+        generationConfig: {
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          temperature: 0.1,
+        },
+      }),
+    });
 
     if (!response.ok) {
-      const errorCode = mapErrorCode(response.status);
       const errorText = await response.text();
-      console.error(`AI error (${config.providerKey}):`, response.status, errorText);
+      console.error(`Gemini error ${response.status}:`, errorText);
+
+      const errorCode = parseGeminiError(errorText, response.status);
+
+      // If user key failed, try system fallback ONCE with different key
+      if (config.source === "user") {
+        const systemKey = Deno.env.get("GEMINI_API_KEY");
+        if (systemKey && systemKey !== config.apiKey) {
+          console.log("Trying system fallback key");
+          const fallbackResp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_MODEL}:generateContent?key=${systemKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: PROMPT_TEMPLATE + truncated }] }],
+                generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS, temperature: 0.1 },
+              }),
+            }
+          );
+
+          if (fallbackResp.ok) {
+            const fallbackData = await fallbackResp.json();
+            const text = fallbackData.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              const parsed = JSON.parse(text);
+              const tokensUsed = fallbackData.usageMetadata?.totalTokenCount || 0;
+              // Log usage
+              if (config.providerId) {
+                await supabaseAdmin.from("ai_usage_logs").insert({
+                  user_id: userId, provider_id: config.providerId,
+                  model: DEFAULT_MODEL, tokens_used: tokensUsed, request_type: "expense_parse",
+                });
+              }
+              return new Response(JSON.stringify(parsed), {
+                status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+              });
+            }
+          }
+        }
+      }
 
       return new Response(JSON.stringify({
-        error: errorCode === "AI_QUOTA_EXCEEDED"
-          ? "AI quota exhausted. Add a new key in Settings → AI Settings."
-          : errorCode === "AI_RATE_LIMIT"
-          ? "Rate limit exceeded. Please wait a minute and try again."
-          : errorCode === "AI_INVALID_KEY"
-          ? "Invalid API key. Update it in Settings → AI Settings."
-          : "AI provider is currently unavailable.",
+        error: ERROR_MESSAGES[errorCode] || ERROR_MESSAGES.AI_PROVIDER_DOWN,
         errorCode,
-      }), {
-        status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }), { status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // Parse success
+    const data = await response.json();
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) {
+      return new Response(JSON.stringify({ error: "No transactions found", transactions: [] }), {
+        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Parse response
-    const data = await response.json();
-    let parsed: any;
-    let tokensUsed = 0;
+    const parsed = JSON.parse(text);
+    const tokensUsed = data.usageMetadata?.totalTokenCount || 0;
 
-    if (config.providerKey === "gemini") {
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) {
-        return new Response(JSON.stringify({ error: "No transactions found", transactions: [] }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      parsed = JSON.parse(text);
-      tokensUsed = data.usageMetadata?.totalTokenCount || 0;
-    } else {
-      const content = data.choices?.[0]?.message?.content;
-      if (!content) {
-        return new Response(JSON.stringify({ error: "No transactions found", transactions: [] }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      parsed = JSON.parse(content);
-      tokensUsed = data.usage?.total_tokens || 0;
-    }
+    console.log(`Success: tokens_used=${tokensUsed}`);
 
     // Log usage
     if (config.providerId) {
       await supabaseAdmin.from("ai_usage_logs").insert({
-        user_id: userId,
-        provider_id: config.providerId,
-        model: config.model,
-        tokens_used: tokensUsed,
-        request_type: "expense_parse",
+        user_id: userId, provider_id: config.providerId,
+        model: config.model, tokens_used: tokensUsed, request_type: "expense_parse",
       });
     }
 
@@ -302,8 +238,6 @@ serve(async (req) => {
     return new Response(JSON.stringify({
       error: e instanceof Error ? e.message : "Unknown error",
       errorCode: "AI_PROVIDER_DOWN",
-    }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });
