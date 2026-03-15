@@ -406,6 +406,20 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
         </div>
       </DialogContent>
     </Dialog>
+
+    <ExpenseDetailSheet
+      expense={editingExpense ? expenses.find((e) => e.id === editingExpense.id) || editingExpense : null}
+      open={!!editingExpense}
+      onOpenChange={(open) => { if (!open) setEditingExpense(null); }}
+      participants={participants}
+      onUpdatePayer={handleUpdatePayer}
+      onAddItem={handleAddItem}
+      onUpdateItem={handleUpdateItem}
+      onDeleteItem={handleDeleteItem}
+      onSetParticipants={handleSetParticipants}
+      onDeleteExpense={handleDeleteExpense}
+    />
+    </>
   );
 });
 NoteEditorDialog.displayName = "NoteEditorDialog";
