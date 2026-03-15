@@ -232,28 +232,28 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
   if (!note) return null;
 
   const isOwner = note.user_id === user?.id;
-  const noteColorMap: Record<string, string> = {
-    default: "bg-card",
-    coral: "bg-note-coral",
-    peach: "bg-note-peach",
-    sand: "bg-note-sand",
-    mint: "bg-note-mint",
-    sage: "bg-note-sage",
-    fog: "bg-note-fog",
-    storm: "bg-note-storm",
-    dusk: "bg-note-dusk",
-    blossom: "bg-note-blossom",
-    clay: "bg-note-clay",
-    chalk: "bg-note-chalk",
+  const noteColorTint: Record<string, string> = {
+    default: "",
+    coral: "bg-note-coral/30",
+    peach: "bg-note-peach/30",
+    sand: "bg-note-sand/30",
+    mint: "bg-note-mint/30",
+    sage: "bg-note-sage/30",
+    fog: "bg-note-fog/30",
+    storm: "bg-note-storm/30",
+    dusk: "bg-note-dusk/30",
+    blossom: "bg-note-blossom/30",
+    clay: "bg-note-clay/30",
+    chalk: "bg-note-chalk/30",
   };
-  const colorClass = noteColorMap[note.color] || "bg-card";
+  const colorClass = noteColorTint[note.color] || "";
   const typingUsers = presenceUsers.filter((u) => u.isTyping);
 
   return (
     <>
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={cn("sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0", colorClass)}>
-        <div className="flex-1 overflow-y-auto p-6 pb-0">
+        <div className="flex-1 overflow-y-auto p-6 pb-0 relative z-10">
           <DialogHeader>
             <div className="flex items-center justify-between">
               <DialogTitle className="sr-only">Edit note</DialogTitle>
@@ -337,7 +337,7 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
           </div>
         </div>
 
-        <div className="flex items-center gap-1 p-4 pt-2 border-t border-border/40 shrink-0">
+        <div className="flex items-center gap-1 p-4 pt-2 border-t border-white/10 shrink-0 relative z-10">
           <Button
             variant="ghost"
             size="icon"
