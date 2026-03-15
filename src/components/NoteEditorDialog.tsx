@@ -326,12 +326,7 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
                     key={expense.id}
                     expense={expense}
                     participants={participants}
-                    onUpdatePayer={handleUpdatePayer}
-                    onAddItem={handleAddItem}
-                    onUpdateItem={handleUpdateItem}
-                    onDeleteItem={handleDeleteItem}
-                    onSetParticipants={handleSetParticipants}
-                    onDeleteExpense={handleDeleteExpense}
+                    onClick={() => setEditingExpense(expense)}
                   />
                 ))}
 
