@@ -96,17 +96,30 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
                 />
               )}
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-destructive hover:text-destructive"
-              onClick={() => {
-                onDelete(note.id);
-                onOpenChange(false);
-              }}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            {isOwner && onShare && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => onShare(note)}
+                title="Share"
+              >
+                <UserPlus className="h-4 w-4" />
+              </Button>
+            )}
+            {isOwner && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-destructive hover:text-destructive"
+                onClick={() => {
+                  onDelete(note.id);
+                  onOpenChange(false);
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
             <div className="flex-1" />
             <Button variant="ghost" size="sm" onClick={handleClose}>
               Close
