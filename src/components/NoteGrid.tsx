@@ -1,4 +1,5 @@
 import type { Note } from "@/hooks/useNotes";
+import type { Expense } from "@/hooks/useExpenses";
 import NoteCard from "./NoteCard";
 
 interface NoteGridProps {
@@ -10,9 +11,11 @@ interface NoteGridProps {
   onClickNote: (note: Note) => void;
   onShare?: (note: Note) => void;
   loading: boolean;
+  expensesByNote?: Record<string, Expense[]>;
+  profileMap?: Record<string, string>;
 }
 
-const NoteGrid = ({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onClickNote, onShare, loading }: NoteGridProps) => {
+const NoteGrid = ({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onClickNote, onShare, loading, expensesByNote = {}, profileMap = {} }: NoteGridProps) => {
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -36,7 +39,15 @@ const NoteGrid = ({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelet
     <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-4 space-y-4">
       {notes.map((note) => (
         <div key={note.id} className="break-inside-avoid">
-          <NoteCard note={note} onUpdate={onUpdate} onDelete={onDelete} onClick={onClickNote} onShare={onShare} />
+          <NoteCard
+            note={note}
+            onUpdate={onUpdate}
+            onDelete={onDelete}
+            onClick={onClickNote}
+            onShare={onShare}
+            expenses={expensesByNote[note.id] || []}
+            profileMap={profileMap}
+          />
         </div>
       ))}
     </div>

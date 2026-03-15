@@ -99,7 +99,8 @@ const ExpenseBlock = ({
                 </Button>
               </div>
               {/* Participant chips */}
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-xs text-muted-foreground font-medium mr-0.5">Between:</span>
                 {participants.map((p) => {
                   const selected = itemParticipantIds.includes(p.userId);
                   return (
