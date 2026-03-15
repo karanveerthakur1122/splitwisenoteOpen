@@ -101,6 +101,7 @@ export const useNotes = (showArchived = false) => {
       .single();
     if (error) {
       toast.error("Failed to create note");
+      setIsCreating(false);
       return null;
     }
     const newNote = data as Note;
