@@ -91,6 +91,15 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
 
   return (
     <div className="px-4 md:px-6 pb-8">
+      {isCreating && (
+        <div className="mb-6">
+          <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-4 space-y-4">
+            <div className="break-inside-avoid">
+              <NoteSkeletonCard />
+            </div>
+          </div>
+        </div>
+      )}
       {pinnedNotes.length > 0 && (
         <div className="mb-6">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3 px-1">Pinned</p>

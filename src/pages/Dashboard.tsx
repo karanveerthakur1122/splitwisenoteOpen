@@ -84,6 +84,7 @@ const Dashboard = () => {
           onClickNote={setEditingNote}
           onShare={setSharingNote}
           loading={loading}
+          isCreating={isCreating}
           expensesByNote={expensesByNote}
           profileMap={profileMap}
         />
