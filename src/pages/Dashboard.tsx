@@ -7,9 +7,12 @@ import NoteGrid from "@/components/NoteGrid";
 import NoteEditorDialog from "@/components/NoteEditorDialog";
 import ShareDialog from "@/components/ShareDialog";
 import ExpenseResultsDialog from "@/components/ExpenseResultsDialog";
+import QuotaExhaustedDialog from "@/components/QuotaExhaustedDialog";
+import Settings from "@/pages/Settings";
 import { supabase } from "@/integrations/supabase/client";
 import { computeSettlements, type Transaction, type Settlement } from "@/lib/settlements";
 import { useRealtimeNotesList } from "@/hooks/useRealtimeNote";
+import { toast } from "sonner";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -21,10 +24,10 @@ const Dashboard = () => {
     refetch,
   } = useNotes();
 
-  // Subscribe to realtime changes on all notes
   useRealtimeNotesList(useCallback(() => { refetch(); }, [refetch]));
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [sharingNote, setSharingNote] = useState<Note | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
 
   // Expense analysis state
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
@@ -32,6 +35,10 @@ const Dashboard = () => {
   const [expenseError, setExpenseError] = useState<string | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [settlements, setSettlements] = useState<Settlement[]>([]);
+
+  // Quota dialog state
+  const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
+  const [quotaErrorType, setQuotaErrorType] = useState("AI_QUOTA_EXCEEDED");
 
   const handleAnalyzeExpenses = async (note: Note) => {
     setExpenseDialogOpen(true);
@@ -46,20 +53,33 @@ const Dashboard = () => {
       });
 
       if (error) {
-        // Check if error contains credit/rate limit info
         const errMsg = typeof error === 'object' && 'message' in error ? error.message : String(error);
-        if (errMsg.includes("402") || errMsg.includes("credits")) {
-          throw new Error("AI credits exhausted. Please add credits in Settings → Workspace → Usage.");
+        // Try to extract errorCode from response
+        if (errMsg.includes("402") || errMsg.includes("quota") || errMsg.includes("credits")) {
+          setQuotaErrorType("AI_QUOTA_EXCEEDED");
+          setQuotaDialogOpen(true);
+          throw new Error("AI quota exhausted");
         }
         if (errMsg.includes("429") || errMsg.includes("rate limit")) {
-          throw new Error("Rate limit exceeded. Please try again in a moment.");
+          toast.error("Rate limit exceeded. Please try again in a moment.");
+          throw new Error("Rate limit exceeded");
         }
         throw new Error(errMsg);
       }
-      if (data?.error) {
-        if (data.error.includes("credits")) {
-          throw new Error("AI credits exhausted. Please add credits in Settings → Workspace → Usage.");
+
+      if (data?.errorCode) {
+        if (["AI_QUOTA_EXCEEDED", "AI_INVALID_KEY", "AI_PROVIDER_DOWN"].includes(data.errorCode)) {
+          setQuotaErrorType(data.errorCode);
+          setQuotaDialogOpen(true);
+          throw new Error(data.error);
         }
+        if (data.errorCode === "AI_RATE_LIMIT") {
+          toast.error("Rate limit exceeded. Please try again in a moment.");
+          throw new Error(data.error);
+        }
+      }
+
+      if (data?.error && !data?.transactions) {
         throw new Error(data.error);
       }
 
@@ -73,9 +93,17 @@ const Dashboard = () => {
     }
   };
 
+  if (showSettings) {
+    return <Settings onBack={() => setShowSettings(false)} />;
+  }
+
   return (
     <div className="min-h-screen bg-background">
-      <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+      <Header
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onOpenSettings={() => setShowSettings(true)}
+      />
       <main className="pt-6">
         <CreateNote onCreateNote={createNote} />
         <NoteGrid
@@ -119,6 +147,12 @@ const Dashboard = () => {
         settlements={settlements}
         loading={expenseLoading}
         error={expenseError}
+      />
+      <QuotaExhaustedDialog
+        open={quotaDialogOpen}
+        onOpenChange={setQuotaDialogOpen}
+        onOpenSettings={() => setShowSettings(true)}
+        errorType={quotaErrorType}
       />
     </div>
   );
