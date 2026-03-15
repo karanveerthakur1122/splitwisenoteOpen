@@ -175,7 +175,7 @@ async function callWithRetry(
 function mapErrorCode(status: number): string {
   if (status === 429) return "AI_RATE_LIMIT";
   if (status === 402 || status === 403) return "AI_QUOTA_EXCEEDED";
-  if (status === 401) return "AI_INVALID_KEY";
+  if (status === 400 || status === 401) return "AI_INVALID_KEY";
   return "AI_PROVIDER_DOWN";
 }
 
