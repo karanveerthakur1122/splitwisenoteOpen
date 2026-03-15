@@ -3,7 +3,9 @@ import { Pin, Trash2, Archive, Palette, ArchiveRestore, UserPlus, Users } from "
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
+import type { Expense } from "@/hooks/useExpenses";
 import NoteColorPicker from "./NoteColorPicker";
+import NoteExpensePreview from "./NoteExpensePreview";
 import { useAuth } from "@/hooks/useAuth";
 
 interface NoteCardProps {
@@ -12,9 +14,11 @@ interface NoteCardProps {
   onDelete: (id: string) => Promise<void>;
   onClick: (note: Note) => void;
   onShare?: (note: Note) => void;
+  expenses?: Expense[];
+  profileMap?: Record<string, string>;
 }
 
-const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare }: NoteCardProps) => {
+const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare, expenses = [], profileMap = {} }: NoteCardProps) => {
   const [showColors, setShowColors] = useState(false);
   const [hovered, setHovered] = useState(false);
   const { user } = useAuth();
@@ -78,6 +82,9 @@ const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare }: NoteCardProps)
             ))}
           </div>
         )}
+
+        {/* Expense preview */}
+        <NoteExpensePreview expenses={expenses} profileMap={profileMap} />
       </div>
 
       {/* Hover actions */}

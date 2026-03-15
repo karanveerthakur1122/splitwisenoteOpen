@@ -5,9 +5,10 @@ import type { Expense } from "@/hooks/useExpenses";
 
 interface NoteExpensePreviewProps {
   expenses: Expense[];
+  profileMap?: Record<string, string>; // userId → displayName
 }
 
-const NoteExpensePreview = ({ expenses }: NoteExpensePreviewProps) => {
+const NoteExpensePreview = ({ expenses, profileMap = {} }: NoteExpensePreviewProps) => {
   const { balances, settlements, total } = useMemo(() => {
     const balMap = new Map<string, number>();
     let total = 0;
@@ -27,21 +28,23 @@ const NoteExpensePreview = ({ expenses }: NoteExpensePreviewProps) => {
       }
     }
 
+    const getName = (uid: string) => profileMap[uid] || uid.slice(0, 8);
+
     const balances: BalanceEntry[] = [];
     for (const [userId, balance] of balMap) {
       if (Math.abs(balance) > 0.01) {
-        balances.push({ userId, displayName: userId.slice(0, 6), balance: Math.round(balance * 100) / 100 });
+        balances.push({ userId, displayName: getName(userId), balance: Math.round(balance * 100) / 100 });
       }
     }
 
     const settlements = computeSettlementsFromBalances(balances);
     return { balances, settlements, total: Math.round(total * 100) / 100 };
-  }, [expenses]);
+  }, [expenses, profileMap]);
 
   if (expenses.length === 0) return null;
 
   return (
-    <div className="mt-2 pt-2 border-t border-border/50 space-y-1.5" onClick={(e) => e.stopPropagation()}>
+    <div className="mt-2 pt-2 border-t border-border/50 space-y-1.5">
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <Receipt className="h-3 w-3" />
         <span className="font-medium">₹{total}</span>
@@ -52,9 +55,9 @@ const NoteExpensePreview = ({ expenses }: NoteExpensePreviewProps) => {
         <div className="space-y-1">
           {settlements.slice(0, 3).map((s, i) => (
             <div key={i} className="flex items-center gap-1 text-xs">
-              <span className="text-destructive/80 font-medium truncate max-w-[60px]">{s.from.slice(0, 6)}</span>
+              <span className="font-medium truncate max-w-[70px] text-foreground">{s.from}</span>
               <ArrowRight className="h-2.5 w-2.5 text-muted-foreground shrink-0" />
-              <span className="text-green-600 dark:text-green-400 font-medium truncate max-w-[60px]">{s.to.slice(0, 6)}</span>
+              <span className="font-medium truncate max-w-[70px] text-foreground">{s.to}</span>
               <span className="text-muted-foreground ml-auto font-semibold">₹{s.amount}</span>
             </div>
           ))}
@@ -64,7 +67,7 @@ const NoteExpensePreview = ({ expenses }: NoteExpensePreviewProps) => {
         </div>
       )}
       {settlements.length === 0 && balances.length > 0 && (
-        <p className="text-xs text-green-600 dark:text-green-400">All settled ✓</p>
+        <p className="text-xs text-accent-foreground">All settled ✓</p>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotes, type Note } from "@/hooks/useNotes";
 import Header from "@/components/Header";
@@ -7,6 +7,8 @@ import NoteGrid from "@/components/NoteGrid";
 import NoteEditorDialog from "@/components/NoteEditorDialog";
 import ShareDialog from "@/components/ShareDialog";
 import { useRealtimeNotesList } from "@/hooks/useRealtimeNote";
+import { useAllExpenses } from "@/hooks/useAllExpenses";
+import { supabase } from "@/integrations/supabase/client";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -15,12 +17,56 @@ const Dashboard = () => {
     createNote, updateNote, deleteNote,
     generateShareToken, removeShareToken,
     addCollaborator, removeCollaborator, updateCollaboratorPermission, getCollaborators,
-    refetch,
+    refetch, notes,
   } = useNotes();
 
   useRealtimeNotesList(useCallback(() => { refetch(); }, [refetch]));
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [sharingNote, setSharingNote] = useState<Note | null>(null);
+
+  // Fetch all expenses for all visible notes
+  const noteIds = useMemo(() => notes.map((n) => n.id), [notes]);
+  const { expensesByNote } = useAllExpenses(noteIds);
+
+  // Build a profile map for display names
+  const [profileMap, setProfileMap] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    // Collect all unique user IDs from expenses
+    const userIds = new Set<string>();
+    for (const expenses of Object.values(expensesByNote)) {
+      for (const exp of expenses) {
+        userIds.add(exp.payer_id);
+        for (const item of exp.items) {
+          for (const p of item.participants) {
+            userIds.add(p.user_id);
+          }
+        }
+      }
+    }
+    // Also add note owners
+    for (const n of notes) {
+      userIds.add(n.user_id);
+    }
+
+    if (userIds.size === 0) return;
+
+    const fetchProfiles = async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("user_id, display_name, email")
+        .in("user_id", Array.from(userIds));
+
+      if (data) {
+        const map: Record<string, string> = {};
+        for (const p of data) {
+          map[p.user_id] = p.display_name || p.email || p.user_id.slice(0, 8);
+        }
+        setProfileMap(map);
+      }
+    };
+    fetchProfiles();
+  }, [expensesByNote, notes]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -39,6 +85,8 @@ const Dashboard = () => {
           onClickNote={setEditingNote}
           onShare={setSharingNote}
           loading={loading}
+          expensesByNote={expensesByNote}
+          profileMap={profileMap}
         />
       </main>
       <NoteEditorDialog
