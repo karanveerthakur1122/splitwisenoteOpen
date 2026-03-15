@@ -21,7 +21,22 @@ const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare }: NoteCardProps)
 
   const isOwner = note.user_id === user?.id;
   const isShared = !isOwner;
-  const colorClass = note.color === "default" ? "bg-card" : `bg-note-${note.color}`;
+
+  const noteColorMap: Record<string, string> = {
+    default: "bg-card",
+    coral: "bg-note-coral",
+    peach: "bg-note-peach",
+    sand: "bg-note-sand",
+    mint: "bg-note-mint",
+    sage: "bg-note-sage",
+    fog: "bg-note-fog",
+    storm: "bg-note-storm",
+    dusk: "bg-note-dusk",
+    blossom: "bg-note-blossom",
+    clay: "bg-note-clay",
+    chalk: "bg-note-chalk",
+  };
+  const colorClass = noteColorMap[note.color] || "bg-card";
 
   return (
     <div
