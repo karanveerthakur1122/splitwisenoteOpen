@@ -13,6 +13,10 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        display: ["var(--font-display)"],
+        body: ["var(--font-body)"],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -46,6 +50,20 @@ export default {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
+        },
+        note: {
+          default: "hsl(var(--note-default))",
+          coral: "hsl(var(--note-coral))",
+          peach: "hsl(var(--note-peach))",
+          sand: "hsl(var(--note-sand))",
+          mint: "hsl(var(--note-mint))",
+          sage: "hsl(var(--note-sage))",
+          fog: "hsl(var(--note-fog))",
+          storm: "hsl(var(--note-storm))",
+          dusk: "hsl(var(--note-dusk))",
+          blossom: "hsl(var(--note-blossom))",
+          clay: "hsl(var(--note-clay))",
+          chalk: "hsl(var(--note-chalk))",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",

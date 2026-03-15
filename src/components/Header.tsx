@@ -1,0 +1,55 @@
+import { StickyNote, Search, LogOut, Archive, Tag } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/useAuth";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+
+interface HeaderProps {
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+}
+
+const Header = ({ searchQuery, onSearchChange }: HeaderProps) => {
+  const { user, signOut } = useAuth();
+  const initials = user?.user_metadata?.full_name
+    ?.split(" ")
+    .map((n: string) => n[0])
+    .join("")
+    .toUpperCase() || user?.email?.[0]?.toUpperCase() || "?";
+
+  return (
+    <header className="sticky top-0 z-30 border-b bg-card/80 backdrop-blur-md">
+      <div className="flex h-16 items-center gap-4 px-4 md:px-6">
+        <div className="flex items-center gap-2 text-primary">
+          <StickyNote className="h-6 w-6" />
+          <span className="text-xl font-bold font-display hidden sm:inline">KeepNotes</span>
+        </div>
+
+        <div className="flex-1 max-w-2xl mx-auto">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search notes..."
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              className="pl-10 bg-secondary border-0 focus-visible:ring-1"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={signOut} title="Sign out">
+            <LogOut className="h-4 w-4" />
+          </Button>
+          <Avatar className="h-8 w-8">
+            <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+export default Header;
