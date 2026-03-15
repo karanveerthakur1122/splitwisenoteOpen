@@ -250,6 +250,7 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
   const typingUsers = presenceUsers.filter((u) => u.isTyping);
 
   return (
+    <>
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={cn("sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0", colorClass)}>
         <div className="flex-1 overflow-y-auto p-6 pb-0">
