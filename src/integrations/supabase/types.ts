@@ -14,6 +14,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      note_collaborators: {
+        Row: {
+          created_at: string
+          id: string
+          invited_by: string | null
+          invited_email: string | null
+          note_id: string
+          permission: Database["public"]["Enums"]["note_permission"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          invited_email?: string | null
+          note_id: string
+          permission?: Database["public"]["Enums"]["note_permission"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          invited_email?: string | null
+          note_id?: string
+          permission?: Database["public"]["Enums"]["note_permission"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_collaborators_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notes: {
         Row: {
           color: string
@@ -24,6 +62,7 @@ export type Database = {
           is_checklist: boolean
           is_pinned: boolean
           labels: string[]
+          share_token: string | null
           title: string
           updated_at: string
           user_id: string
@@ -37,6 +76,7 @@ export type Database = {
           is_checklist?: boolean
           is_pinned?: boolean
           labels?: string[]
+          share_token?: string | null
           title?: string
           updated_at?: string
           user_id: string
@@ -50,6 +90,7 @@ export type Database = {
           is_checklist?: boolean
           is_pinned?: boolean
           labels?: string[]
+          share_token?: string | null
           title?: string
           updated_at?: string
           user_id?: string
@@ -91,10 +132,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_edit_note: {
+        Args: { _note_id: string; _user_id: string }
+        Returns: boolean
+      }
+      has_note_access: {
+        Args: { _note_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_note_owner: {
+        Args: { _note_id: string; _user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      note_permission: "owner" | "editor" | "viewer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -221,6 +273,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      note_permission: ["owner", "editor", "viewer"],
+    },
   },
 } as const
