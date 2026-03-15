@@ -14,7 +14,7 @@ Format:
 User Text:
 `;
 
-const DEFAULT_MODEL = "gemini-1.5-flash";
+const DEFAULT_MODEL = "gemini-2.0-flash-lite";
 const MAX_INPUT_CHARS = 2000;
 const MAX_OUTPUT_TOKENS = 200;
 
