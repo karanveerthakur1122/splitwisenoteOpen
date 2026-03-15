@@ -1,45 +1,15 @@
-import { useMemo } from "react";
+import { memo } from "react";
 import { ArrowRight, Receipt } from "lucide-react";
-import { computeSettlementsFromBalances, type BalanceEntry } from "@/lib/settlements";
-import type { Expense } from "@/hooks/useExpenses";
+import { useSettlementWorker } from "@/hooks/useSettlementWorker";
+import type { Expense } from "@/stores/expenseStore";
 
 interface NoteExpensePreviewProps {
   expenses: Expense[];
-  profileMap?: Record<string, string>; // userId → displayName
+  profileMap?: Record<string, string>;
 }
 
-const NoteExpensePreview = ({ expenses, profileMap = {} }: NoteExpensePreviewProps) => {
-  const { balances, settlements, total } = useMemo(() => {
-    const balMap = new Map<string, number>();
-    let total = 0;
-
-    for (const expense of expenses) {
-      for (const item of expense.items) {
-        const price = item.price;
-        total += price;
-        const partIds = item.participants.map((p) => p.user_id);
-        if (partIds.length === 0) continue;
-        const share = price / partIds.length;
-
-        balMap.set(expense.payer_id, (balMap.get(expense.payer_id) || 0) + price);
-        for (const uid of partIds) {
-          balMap.set(uid, (balMap.get(uid) || 0) - share);
-        }
-      }
-    }
-
-    const getName = (uid: string) => profileMap[uid] || uid.slice(0, 8);
-
-    const balances: BalanceEntry[] = [];
-    for (const [userId, balance] of balMap) {
-      if (Math.abs(balance) > 0.01) {
-        balances.push({ userId, displayName: getName(userId), balance: Math.round(balance * 100) / 100 });
-      }
-    }
-
-    const settlements = computeSettlementsFromBalances(balances);
-    return { balances, settlements, total: Math.round(total * 100) / 100 };
-  }, [expenses, profileMap]);
+const NoteExpensePreview = memo(({ expenses, profileMap = {} }: NoteExpensePreviewProps) => {
+  const { balances, settlements, total } = useSettlementWorker(expenses, profileMap);
 
   if (expenses.length === 0) return null;
 
@@ -71,6 +41,7 @@ const NoteExpensePreview = ({ expenses, profileMap = {} }: NoteExpensePreviewPro
       )}
     </div>
   );
-};
+});
+NoteExpensePreview.displayName = "NoteExpensePreview";
 
 export default NoteExpensePreview;

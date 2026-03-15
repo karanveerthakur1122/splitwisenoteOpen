@@ -1,9 +1,9 @@
-import { useMemo } from "react";
+import { memo } from "react";
 import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { computeSettlementsFromBalances, type BalanceEntry } from "@/lib/settlements";
-import type { Expense } from "@/hooks/useExpenses";
+import type { Expense } from "@/stores/expenseStore";
+import { useSettlementWorker } from "@/hooks/useSettlementWorker";
 
 interface Participant {
   userId: string;
@@ -15,53 +15,20 @@ interface ExpenseSummaryProps {
   participants: Participant[];
 }
 
-const ExpenseSummary = ({ expenses, participants }: ExpenseSummaryProps) => {
-  const { balances, settlements } = useMemo(() => {
-    const balMap = new Map<string, number>();
+const ExpenseSummary = memo(({ expenses, participants }: ExpenseSummaryProps) => {
+  const participantNames: Record<string, string> = {};
+  for (const p of participants) {
+    participantNames[p.userId] = p.displayName;
+  }
 
-    // Initialize all participants to 0
-    participants.forEach((p) => balMap.set(p.userId, 0));
+  const { balances, settlements } = useSettlementWorker(expenses, participantNames);
 
-    for (const expense of expenses) {
-      for (const item of expense.items) {
-        const price = item.price;
-        const partIds = item.participants.map((p) => p.user_id);
-        if (partIds.length === 0) continue;
-
-        const share = price / partIds.length;
-
-        // Payer gets credited
-        balMap.set(expense.payer_id, (balMap.get(expense.payer_id) || 0) + price);
-
-        // Each participant gets debited
-        for (const uid of partIds) {
-          balMap.set(uid, (balMap.get(uid) || 0) - share);
-        }
-      }
-    }
-
-    const balances: BalanceEntry[] = [];
-    for (const [userId, balance] of balMap) {
-      if (Math.abs(balance) > 0.01) {
-        const p = participants.find((pp) => pp.userId === userId);
-        balances.push({ userId, displayName: p?.displayName || userId, balance: Math.round(balance * 100) / 100 });
-      }
-    }
-
-    const settlements = computeSettlementsFromBalances(balances);
-    return { balances, settlements };
-  }, [expenses, participants]);
-
-  if (expenses.length === 0) return null;
-
-  const hasData = balances.length > 0;
-  if (!hasData) return null;
+  if (expenses.length === 0 || balances.length === 0) return null;
 
   return (
     <div className="space-y-3 pt-2">
       <Separator />
 
-      {/* Balance summary */}
       <div className="space-y-1.5">
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Balances</p>
         <div className="flex flex-wrap gap-1.5">
@@ -81,7 +48,6 @@ const ExpenseSummary = ({ expenses, participants }: ExpenseSummaryProps) => {
         </div>
       </div>
 
-      {/* Settlements */}
       {settlements.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Settlement</p>
@@ -110,6 +76,7 @@ const ExpenseSummary = ({ expenses, participants }: ExpenseSummaryProps) => {
       )}
     </div>
   );
-};
+});
+ExpenseSummary.displayName = "ExpenseSummary";
 
 export default ExpenseSummary;

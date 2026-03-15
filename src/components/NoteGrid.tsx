@@ -1,5 +1,6 @@
+import { memo, useCallback } from "react";
 import type { Note } from "@/hooks/useNotes";
-import type { Expense } from "@/hooks/useExpenses";
+import type { Expense } from "@/stores/expenseStore";
 import NoteCard from "./NoteCard";
 
 interface NoteGridProps {
@@ -15,7 +16,7 @@ interface NoteGridProps {
   profileMap?: Record<string, string>;
 }
 
-const NoteGrid = ({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onClickNote, onShare, loading, expensesByNote = {}, profileMap = {} }: NoteGridProps) => {
+const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onClickNote, onShare, loading, expensesByNote = {}, profileMap = {} }: NoteGridProps) => {
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -57,34 +58,27 @@ const NoteGrid = ({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelet
     <div className="px-4 md:px-6 pb-8">
       {pinnedNotes.length > 0 && (
         <div className="mb-6">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3 px-1">
-            Pinned
-          </p>
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3 px-1">Pinned</p>
           {renderGrid(pinnedNotes)}
         </div>
       )}
-
       {otherNotes.length > 0 && (
         <div className="mb-6">
           {pinnedNotes.length > 0 && (
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3 px-1">
-              Others
-            </p>
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3 px-1">Others</p>
           )}
           {renderGrid(otherNotes)}
         </div>
       )}
-
       {sharedNotes.length > 0 && (
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3 px-1">
-            Shared with me
-          </p>
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3 px-1">Shared with me</p>
           {renderGrid(sharedNotes)}
         </div>
       )}
     </div>
   );
-};
+});
+NoteGrid.displayName = "NoteGrid";
 
 export default NoteGrid;

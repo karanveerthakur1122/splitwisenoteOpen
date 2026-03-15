@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, memo } from "react";
 import { Pin, Trash2, Archive, Palette, ArchiveRestore, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
-import type { Expense } from "@/hooks/useExpenses";
+import type { Expense } from "@/stores/expenseStore";
 import NoteColorPicker from "./NoteColorPicker";
 import NoteExpensePreview from "./NoteExpensePreview";
 import { useAuth } from "@/hooks/useAuth";
@@ -18,7 +18,7 @@ interface NoteCardProps {
   profileMap?: Record<string, string>;
 }
 
-const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare, expenses = [], profileMap = {} }: NoteCardProps) => {
+const NoteCard = memo(({ note, onUpdate, onDelete, onClick, onShare, expenses = [], profileMap = {} }: NoteCardProps) => {
   const [showColors, setShowColors] = useState(false);
   const [hovered, setHovered] = useState(false);
   const { user } = useAuth();
@@ -45,7 +45,7 @@ const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare, expenses = [], p
   return (
     <div
       className={cn(
-        "group relative rounded-lg border shadow-card transition-all cursor-pointer",
+        "group relative rounded-lg border shadow-card transition-shadow cursor-pointer",
         "hover:shadow-card-hover",
         colorClass
       )}
@@ -82,12 +82,9 @@ const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare, expenses = [], p
             ))}
           </div>
         )}
-
-        {/* Expense preview */}
         <NoteExpensePreview expenses={expenses} profileMap={profileMap} />
       </div>
 
-      {/* Hover actions */}
       <div
         className={cn(
           "absolute bottom-0 left-0 right-0 flex items-center gap-0.5 px-2 py-1 rounded-b-lg transition-opacity",
@@ -97,23 +94,14 @@ const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare, expenses = [], p
       >
         {isOwner && (
           <>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
+            <Button variant="ghost" size="icon" className="h-7 w-7"
               onClick={() => onUpdate(note.id, { is_pinned: !note.is_pinned })}
-              title={note.is_pinned ? "Unpin" : "Pin"}
-            >
+              title={note.is_pinned ? "Unpin" : "Pin"}>
               <Pin className="h-3.5 w-3.5" fill={note.is_pinned ? "currentColor" : "none"} />
             </Button>
             <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => setShowColors(!showColors)}
-                title="Change color"
-              >
+              <Button variant="ghost" size="icon" className="h-7 w-7"
+                onClick={() => setShowColors(!showColors)} title="Change color">
                 <Palette className="h-3.5 w-3.5" />
               </Button>
               {showColors && (
@@ -126,35 +114,17 @@ const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare, expenses = [], p
                 />
               )}
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
-              onClick={() => onShare?.(note)}
-              title="Share"
-            >
+            <Button variant="ghost" size="icon" className="h-7 w-7"
+              onClick={() => onShare?.(note)} title="Share">
               <UserPlus className="h-3.5 w-3.5" />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7"
+            <Button variant="ghost" size="icon" className="h-7 w-7"
               onClick={() => onUpdate(note.id, { is_archived: !note.is_archived })}
-              title={note.is_archived ? "Unarchive" : "Archive"}
-            >
-              {note.is_archived ? (
-                <ArchiveRestore className="h-3.5 w-3.5" />
-              ) : (
-                <Archive className="h-3.5 w-3.5" />
-              )}
+              title={note.is_archived ? "Unarchive" : "Archive"}>
+              {note.is_archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-destructive hover:text-destructive"
-              onClick={() => onDelete(note.id)}
-              title="Delete"
-            >
+            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"
+              onClick={() => onDelete(note.id)} title="Delete">
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
           </>
@@ -162,6 +132,7 @@ const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare, expenses = [], p
       </div>
     </div>
   );
-};
+});
+NoteCard.displayName = "NoteCard";
 
 export default NoteCard;
