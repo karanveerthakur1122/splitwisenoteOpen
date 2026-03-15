@@ -344,6 +344,7 @@ export const useNotes = (showArchived = false) => {
     pinnedNotes,
     otherNotes,
     loading,
+    isCreating,
     searchQuery,
     setSearchQuery,
     createNote,
