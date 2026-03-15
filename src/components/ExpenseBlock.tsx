@@ -111,6 +111,15 @@ const ItemRow = memo(({
       </div>
       <div className="flex flex-wrap items-center gap-1">
         <span className="text-xs text-muted-foreground font-medium mr-0.5">Between:</span>
+        <button
+          onClick={() => {
+            const allSelected = participants.every((p) => itemParticipantIds.includes(p.userId));
+            onSetParticipants(item.id, allSelected ? [] : participants.map((p) => p.userId));
+          }}
+          className="text-[10px] px-1.5 py-0.5 rounded border border-border text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
+        >
+          {participants.every((p) => itemParticipantIds.includes(p.userId)) ? "None" : "All"}
+        </button>
         {participants.map((p) => {
           const selected = itemParticipantIds.includes(p.userId);
           return (
@@ -240,6 +249,15 @@ const ExpenseBlock = memo(({
         {participants.length > 1 && (
           <div className="flex flex-wrap items-center gap-1">
             <span className="text-xs text-muted-foreground font-medium mr-0.5">Between:</span>
+            <button
+              onClick={() => {
+                const allSelected = participants.every((p) => newItemParticipants.includes(p.userId));
+                setNewItemParticipants(allSelected ? [] : allIds);
+              }}
+              className="text-[10px] px-1.5 py-0.5 rounded border border-border text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
+            >
+              {participants.every((p) => newItemParticipants.includes(p.userId)) ? "None" : "All"}
+            </button>
             {participants.map((p) => {
               const selected = newItemParticipants.includes(p.userId);
               return (
