@@ -111,6 +111,7 @@ export const useNotes = (showArchived = false) => {
       await db.notes.put({ ...newNote, _localVersion: 0, _synced: true } as LocalNote);
     } catch {}
     await fetchNotes();
+    setIsCreating(false);
     return newNote;
   };
 
