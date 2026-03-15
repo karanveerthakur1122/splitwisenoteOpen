@@ -1,45 +1,31 @@
-export interface Transaction {
-  payer: string;
-  receiver: string;
-  items: { name: string; amount: number }[];
-  total: number;
-}
-
 export interface Settlement {
   from: string;
   to: string;
   amount: number;
 }
 
+export interface BalanceEntry {
+  userId: string;
+  displayName: string;
+  balance: number;
+}
+
 /**
  * Compute net settlements using balance graph optimization.
  * Minimizes number of payments needed.
  */
-export function computeSettlements(transactions: Transaction[]): Settlement[] {
-  // Build net balance for each person
-  const balances = new Map<string, number>();
-
-  for (const tx of transactions) {
-    const payer = tx.payer.toLowerCase().trim();
-    const receiver = tx.receiver.toLowerCase().trim();
-    // payer owes receiver tx.total
-    balances.set(payer, (balances.get(payer) || 0) - tx.total);
-    balances.set(receiver, (balances.get(receiver) || 0) + tx.total);
-  }
-
-  // Separate into creditors (positive balance) and debtors (negative balance)
+export function computeSettlementsFromBalances(balances: BalanceEntry[]): Settlement[] {
   const creditors: { name: string; amount: number }[] = [];
   const debtors: { name: string; amount: number }[] = [];
 
-  for (const [name, balance] of balances) {
-    if (balance > 0.01) {
-      creditors.push({ name, amount: balance });
-    } else if (balance < -0.01) {
-      debtors.push({ name, amount: -balance });
+  for (const entry of balances) {
+    if (entry.balance > 0.01) {
+      creditors.push({ name: entry.displayName, amount: entry.balance });
+    } else if (entry.balance < -0.01) {
+      debtors.push({ name: entry.displayName, amount: -entry.balance });
     }
   }
 
-  // Sort for greedy matching
   creditors.sort((a, b) => b.amount - a.amount);
   debtors.sort((a, b) => b.amount - a.amount);
 
@@ -51,8 +37,8 @@ export function computeSettlements(transactions: Transaction[]): Settlement[] {
     const amount = Math.min(debtors[i].amount, creditors[j].amount);
     if (amount > 0.01) {
       settlements.push({
-        from: capitalize(debtors[i].name),
-        to: capitalize(creditors[j].name),
+        from: debtors[i].name,
+        to: creditors[j].name,
         amount: Math.round(amount * 100) / 100,
       });
     }
@@ -64,8 +50,4 @@ export function computeSettlements(transactions: Transaction[]): Settlement[] {
   }
 
   return settlements;
-}
-
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }

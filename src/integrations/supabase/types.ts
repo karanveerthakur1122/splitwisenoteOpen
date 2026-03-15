@@ -143,6 +143,93 @@ export type Database = {
           },
         ]
       }
+      expense_item_participants: {
+        Row: {
+          id: string
+          item_id: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          item_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          item_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_item_participants_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "expense_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expense_items: {
+        Row: {
+          created_at: string
+          expense_id: string
+          id: string
+          name: string
+          price: number
+        }
+        Insert: {
+          created_at?: string
+          expense_id: string
+          id?: string
+          name?: string
+          price?: number
+        }
+        Update: {
+          created_at?: string
+          expense_id?: string
+          id?: string
+          name?: string
+          price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_items_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expenses: {
+        Row: {
+          created_at: string
+          id: string
+          note_id: string
+          payer_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note_id: string
+          payer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note_id?: string
+          payer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       note_collaborators: {
         Row: {
           created_at: string

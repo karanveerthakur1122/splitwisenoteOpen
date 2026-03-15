@@ -8,15 +8,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Pin, Palette, Trash2, UserPlus, Receipt } from "lucide-react";
+import { Pin, Palette, Trash2, UserPlus, Plus, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
 import NoteColorPicker from "./NoteColorPicker";
 import { useAuth } from "@/hooks/useAuth";
 import { useRealtimeNote, type PresenceUser } from "@/hooks/useRealtimeNote";
+import { useExpenses } from "@/hooks/useExpenses";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import ExpenseBlock from "./ExpenseBlock";
+import ExpenseSummary from "./ExpenseSummary";
+import type { Collaborator } from "@/hooks/useNotes";
 
 interface NoteEditorDialogProps {
   note: Note | null;
@@ -25,22 +29,29 @@ interface NoteEditorDialogProps {
   onUpdate: (id: string, updates: Partial<Note>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onShare?: (note: Note) => void;
-  onAnalyzeExpenses?: (note: Note) => void;
+  onGetCollaborators?: (noteId: string) => Promise<Collaborator[]>;
 }
 
-const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare, onAnalyzeExpenses }: NoteEditorDialogProps) => {
+interface Participant {
+  userId: string;
+  displayName: string;
+}
+
+const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators }: NoteEditorDialogProps) => {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [showColors, setShowColors] = useState(false);
+  const [showExpenses, setShowExpenses] = useState(false);
+  const [participants, setParticipants] = useState<Participant[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   const isLocalChangeRef = useRef(false);
 
-  // Realtime collaboration
+  const noteId = open && note ? note.id : null;
+
   const { presenceUsers, trackTyping } = useRealtimeNote({
-    noteId: open && note ? note.id : null,
+    noteId,
     onRemoteUpdate: useCallback((updatedNote: Partial<Note>) => {
-      // Only apply remote changes if we're not actively editing
       if (!isLocalChangeRef.current) {
         if (updatedNote.title !== undefined) setTitle(updatedNote.title);
         if (updatedNote.content !== undefined) setContent(updatedNote.content);
@@ -49,6 +60,72 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
     }, []),
   });
 
+  const { expenses, addExpense, deleteExpense, updateExpensePayer, addItem, updateItem, deleteItem, setItemParticipants } = useExpenses(noteId);
+
+  // Load participants (owner + collaborators)
+  useEffect(() => {
+    if (!note || !open || !user) return;
+
+    const loadParticipants = async () => {
+      const parts: Participant[] = [];
+
+      // Owner (current user or note owner)
+      if (note.user_id === user.id) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("display_name, email")
+          .eq("user_id", user.id)
+          .single();
+        parts.push({
+          userId: user.id,
+          displayName: profile?.display_name || profile?.email || user.email || "You",
+        });
+      } else {
+        // Note owner
+        const { data: ownerProfile } = await supabase
+          .from("profiles")
+          .select("display_name, email, user_id")
+          .eq("user_id", note.user_id)
+          .single();
+        if (ownerProfile) {
+          parts.push({ userId: ownerProfile.user_id, displayName: ownerProfile.display_name || ownerProfile.email || "Owner" });
+        }
+        // Current user
+        const { data: myProfile } = await supabase
+          .from("profiles")
+          .select("display_name, email")
+          .eq("user_id", user.id)
+          .single();
+        parts.push({
+          userId: user.id,
+          displayName: myProfile?.display_name || myProfile?.email || user.email || "You",
+        });
+      }
+
+      // Collaborators
+      if (onGetCollaborators) {
+        const collabs = await onGetCollaborators(note.id);
+        for (const c of collabs) {
+          if (!parts.find((p) => p.userId === c.user_id)) {
+            parts.push({
+              userId: c.user_id,
+              displayName: c.profile?.display_name || c.profile?.email || c.invited_email || "User",
+            });
+          }
+        }
+      }
+
+      setParticipants(parts);
+    };
+
+    loadParticipants();
+  }, [note, open, user, onGetCollaborators]);
+
+  // Auto-show expenses if there are any
+  useEffect(() => {
+    if (expenses.length > 0) setShowExpenses(true);
+  }, [expenses.length]);
+
   useEffect(() => {
     if (note) {
       setTitle(note.title);
@@ -56,7 +133,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
     }
   }, [note]);
 
-  // Debounced save for realtime sync
   const debouncedSave = useCallback(
     (id: string, updates: Partial<Note>) => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -89,6 +165,13 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
     }
     onOpenChange(false);
     setShowColors(false);
+    setShowExpenses(false);
+  };
+
+  const handleAddExpense = async () => {
+    if (!user) return;
+    await addExpense(user.id);
+    setShowExpenses(true);
   };
 
   if (!note) return null;
@@ -113,11 +196,10 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className={cn("sm:max-w-lg", colorClass)}>
+      <DialogContent className={cn("sm:max-w-lg max-h-[85vh] overflow-y-auto", colorClass)}>
         <DialogHeader>
           <div className="flex items-center justify-between">
             <DialogTitle className="sr-only">Edit note</DialogTitle>
-            {/* Presence avatars */}
             {presenceUsers.length > 0 && (
               <div className="flex items-center gap-1">
                 {presenceUsers.map((pu) => (
@@ -160,10 +242,9 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
             value={content}
             onChange={handleContentChange}
             placeholder="Note content..."
-            className="border-0 bg-transparent px-0 min-h-[200px] resize-none focus-visible:ring-0"
+            className="border-0 bg-transparent px-0 min-h-[120px] resize-none focus-visible:ring-0"
           />
 
-          {/* Typing indicator */}
           {typingUsers.length > 0 && (
             <p className="text-xs text-muted-foreground animate-pulse">
               {typingUsers.map((u) => u.displayName).join(", ")}{" "}
@@ -171,25 +252,36 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
             </p>
           )}
 
-          {/* Analyze Expenses Button */}
-          {content.trim() && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 w-full"
-              onClick={() => {
-                if (note && onAnalyzeExpenses) {
-                  if (title !== note.title || content !== note.content) {
-                    onUpdate(note.id, { title, content });
-                  }
-                  onAnalyzeExpenses({ ...note, title, content });
-                }
-              }}
-              id="analyze-expenses-btn"
-            >
-              <Receipt className="h-4 w-4" />
-              Analyze Expenses
-            </Button>
+          {/* Expense Blocks */}
+          {showExpenses && (
+            <div className="space-y-3 pt-1">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <Receipt className="h-3.5 w-3.5" />
+                  Expenses
+                </p>
+                <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={handleAddExpense}>
+                  <Plus className="h-3 w-3" />
+                  Add Expense
+                </Button>
+              </div>
+
+              {expenses.map((expense) => (
+                <ExpenseBlock
+                  key={expense.id}
+                  expense={expense}
+                  participants={participants}
+                  onUpdatePayer={updateExpensePayer}
+                  onAddItem={addItem}
+                  onUpdateItem={updateItem}
+                  onDeleteItem={deleteItem}
+                  onSetParticipants={setItemParticipants}
+                  onDeleteExpense={deleteExpense}
+                />
+              ))}
+
+              <ExpenseSummary expenses={expenses} participants={participants} />
+            </div>
           )}
 
           <div className="flex items-center gap-1 pt-2">
@@ -229,6 +321,18 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
                 title="Share"
               >
                 <UserPlus className="h-4 w-4" />
+              </Button>
+            )}
+            {/* Add Expense toggle */}
+            {!showExpenses && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={handleAddExpense}
+                title="Add Expense"
+              >
+                <Receipt className="h-4 w-4" />
               </Button>
             )}
             {isOwner && (
