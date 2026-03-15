@@ -8,10 +8,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Pin, Palette, Trash2 } from "lucide-react";
+import { Pin, Palette, Trash2, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
 import NoteColorPicker from "./NoteColorPicker";
+import { useAuth } from "@/hooks/useAuth";
 
 interface NoteEditorDialogProps {
   note: Note | null;
@@ -19,9 +20,11 @@ interface NoteEditorDialogProps {
   onOpenChange: (open: boolean) => void;
   onUpdate: (id: string, updates: Partial<Note>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onShare?: (note: Note) => void;
 }
 
-const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete }: NoteEditorDialogProps) => {
+const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare }: NoteEditorDialogProps) => {
+  const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [showColors, setShowColors] = useState(false);
@@ -43,6 +46,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete }: Note
 
   if (!note) return null;
 
+  const isOwner = note.user_id === user?.id;
   const colorClass = note.color === "default" ? "bg-card" : `bg-note-${note.color}`;
 
   return (
@@ -92,17 +96,30 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete }: Note
                 />
               )}
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-destructive hover:text-destructive"
-              onClick={() => {
-                onDelete(note.id);
-                onOpenChange(false);
-              }}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            {isOwner && onShare && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => onShare(note)}
+                title="Share"
+              >
+                <UserPlus className="h-4 w-4" />
+              </Button>
+            )}
+            {isOwner && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-destructive hover:text-destructive"
+                onClick={() => {
+                  onDelete(note.id);
+                  onOpenChange(false);
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
             <div className="flex-1" />
             <Button variant="ghost" size="sm" onClick={handleClose}>
               Close

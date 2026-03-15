@@ -5,11 +5,18 @@ import Header from "@/components/Header";
 import CreateNote from "@/components/CreateNote";
 import NoteGrid from "@/components/NoteGrid";
 import NoteEditorDialog from "@/components/NoteEditorDialog";
+import ShareDialog from "@/components/ShareDialog";
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { pinnedNotes, otherNotes, loading, searchQuery, setSearchQuery, createNote, updateNote, deleteNote } = useNotes();
+  const {
+    pinnedNotes, otherNotes, sharedWithMe, loading, searchQuery, setSearchQuery,
+    createNote, updateNote, deleteNote,
+    generateShareToken, removeShareToken,
+    addCollaborator, removeCollaborator, updateCollaboratorPermission, getCollaborators,
+  } = useNotes();
   const [editingNote, setEditingNote] = useState<Note | null>(null);
+  const [sharingNote, setSharingNote] = useState<Note | null>(null);
 
   return (
     <div className="min-h-screen bg-background">
@@ -19,9 +26,11 @@ const Dashboard = () => {
         <NoteGrid
           pinnedNotes={pinnedNotes}
           otherNotes={otherNotes}
+          sharedNotes={sharedWithMe}
           onUpdate={updateNote}
           onDelete={deleteNote}
           onClickNote={setEditingNote}
+          onShare={setSharingNote}
           loading={loading}
         />
       </main>
@@ -31,6 +40,21 @@ const Dashboard = () => {
         onOpenChange={(open) => !open && setEditingNote(null)}
         onUpdate={updateNote}
         onDelete={deleteNote}
+        onShare={(note) => {
+          setEditingNote(null);
+          setSharingNote(note);
+        }}
+      />
+      <ShareDialog
+        note={sharingNote}
+        open={!!sharingNote}
+        onOpenChange={(open) => !open && setSharingNote(null)}
+        onGenerateShareToken={generateShareToken}
+        onRemoveShareToken={removeShareToken}
+        onAddCollaborator={addCollaborator}
+        onRemoveCollaborator={removeCollaborator}
+        onUpdatePermission={updateCollaboratorPermission}
+        onGetCollaborators={getCollaborators}
       />
     </div>
   );
