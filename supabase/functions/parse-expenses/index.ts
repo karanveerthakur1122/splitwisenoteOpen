@@ -65,7 +65,7 @@ function parseGeminiError(responseBody: string, status: number): string {
   if (lower.includes("api_key_invalid") || lower.includes("api key expired") || lower.includes("api key not valid")) {
     return "AI_INVALID_KEY";
   }
-  if (lower.includes("quotaexceeded") || lower.includes("quota_exceeded") || lower.includes("resource has been exhausted")) {
+  if (lower.includes("resource_exhausted") || lower.includes("quota") || lower.includes("exceeded your current quota")) {
     return "AI_QUOTA_EXCEEDED";
   }
   if (lower.includes("ratelimitexceeded") || lower.includes("rate_limit_exceeded") || status === 429) {
