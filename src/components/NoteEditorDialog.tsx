@@ -422,7 +422,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
     />
     </>
   );
-}));
-NoteEditorDialog.displayName = "NoteEditorDialog";
+};
 
 export default NoteEditorDialog;

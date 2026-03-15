@@ -261,7 +261,6 @@ const ShareDialog = ({
       </DialogContent>
     </Dialog>
   );
-});
-ShareDialog.displayName = "ShareDialog";
+};
 
 export default ShareDialog;
