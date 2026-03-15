@@ -20,6 +20,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import ExpenseBlock from "./ExpenseBlock";
 import ExpenseSummary from "./ExpenseSummary";
+import ExpenseDetailSheet from "./ExpenseDetailSheet";
 import type { Collaborator } from "@/hooks/useNotes";
 
 interface NoteEditorDialogProps {
