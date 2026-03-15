@@ -1,21 +1,26 @@
 import { useState } from "react";
-import { Pin, Trash2, Archive, Palette, ArchiveRestore } from "lucide-react";
+import { Pin, Trash2, Archive, Palette, ArchiveRestore, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
 import NoteColorPicker from "./NoteColorPicker";
+import { useAuth } from "@/hooks/useAuth";
 
 interface NoteCardProps {
   note: Note;
   onUpdate: (id: string, updates: Partial<Note>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onClick: (note: Note) => void;
+  onShare?: (note: Note) => void;
 }
 
-const NoteCard = ({ note, onUpdate, onDelete, onClick }: NoteCardProps) => {
+const NoteCard = ({ note, onUpdate, onDelete, onClick, onShare }: NoteCardProps) => {
   const [showColors, setShowColors] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const { user } = useAuth();
 
+  const isOwner = note.user_id === user?.id;
+  const isShared = !isOwner;
   const colorClass = note.color === "default" ? "bg-card" : `bg-note-${note.color}`;
 
   return (
@@ -32,6 +37,11 @@ const NoteCard = ({ note, onUpdate, onDelete, onClick }: NoteCardProps) => {
       }}
       onClick={() => onClick(note)}
     >
+      {isShared && (
+        <div className="absolute top-2 right-2">
+          <Users className="h-3.5 w-3.5 text-muted-foreground" />
+        </div>
+      )}
       <div className="p-4 min-h-[100px]">
         {note.title && (
           <h3 className="font-medium mb-1 text-sm line-clamp-2">{note.title}</h3>
@@ -63,57 +73,70 @@ const NoteCard = ({ note, onUpdate, onDelete, onClick }: NoteCardProps) => {
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          onClick={() => onUpdate(note.id, { is_pinned: !note.is_pinned })}
-          title={note.is_pinned ? "Unpin" : "Pin"}
-        >
-          <Pin className="h-3.5 w-3.5" fill={note.is_pinned ? "currentColor" : "none"} />
-        </Button>
-        <div className="relative">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={() => setShowColors(!showColors)}
-            title="Change color"
-          >
-            <Palette className="h-3.5 w-3.5" />
-          </Button>
-          {showColors && (
-            <NoteColorPicker
-              selectedColor={note.color}
-              onSelectColor={(c) => {
-                onUpdate(note.id, { color: c });
-                setShowColors(false);
-              }}
-            />
-          )}
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          onClick={() => onUpdate(note.id, { is_archived: !note.is_archived })}
-          title={note.is_archived ? "Unarchive" : "Archive"}
-        >
-          {note.is_archived ? (
-            <ArchiveRestore className="h-3.5 w-3.5" />
-          ) : (
-            <Archive className="h-3.5 w-3.5" />
-          )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 text-destructive hover:text-destructive"
-          onClick={() => onDelete(note.id)}
-          title="Delete"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </Button>
+        {isOwner && (
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => onUpdate(note.id, { is_pinned: !note.is_pinned })}
+              title={note.is_pinned ? "Unpin" : "Pin"}
+            >
+              <Pin className="h-3.5 w-3.5" fill={note.is_pinned ? "currentColor" : "none"} />
+            </Button>
+            <div className="relative">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => setShowColors(!showColors)}
+                title="Change color"
+              >
+                <Palette className="h-3.5 w-3.5" />
+              </Button>
+              {showColors && (
+                <NoteColorPicker
+                  selectedColor={note.color}
+                  onSelectColor={(c) => {
+                    onUpdate(note.id, { color: c });
+                    setShowColors(false);
+                  }}
+                />
+              )}
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => onShare?.(note)}
+              title="Share"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => onUpdate(note.id, { is_archived: !note.is_archived })}
+              title={note.is_archived ? "Unarchive" : "Archive"}
+            >
+              {note.is_archived ? (
+                <ArchiveRestore className="h-3.5 w-3.5" />
+              ) : (
+                <Archive className="h-3.5 w-3.5" />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 text-destructive hover:text-destructive"
+              onClick={() => onDelete(note.id)}
+              title="Delete"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );
