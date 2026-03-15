@@ -24,15 +24,12 @@ const Dashboard = () => {
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [sharingNote, setSharingNote] = useState<Note | null>(null);
 
-  // Fetch all expenses for all visible notes
   const noteIds = useMemo(() => notes.map((n) => n.id), [notes]);
   const { expensesByNote } = useAllExpenses(noteIds);
 
-  // Build a profile map for display names
   const [profileMap, setProfileMap] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    // Collect all unique user IDs from expenses
     const userIds = new Set<string>();
     for (const expenses of Object.values(expensesByNote)) {
       for (const exp of expenses) {
@@ -44,11 +41,9 @@ const Dashboard = () => {
         }
       }
     }
-    // Also add note owners
     for (const n of notes) {
       userIds.add(n.user_id);
     }
-
     if (userIds.size === 0) return;
 
     const fetchProfiles = async () => {
@@ -56,7 +51,6 @@ const Dashboard = () => {
         .from("profiles")
         .select("user_id, display_name, email")
         .in("user_id", Array.from(userIds));
-
       if (data) {
         const map: Record<string, string> = {};
         for (const p of data) {
@@ -68,12 +62,14 @@ const Dashboard = () => {
     fetchProfiles();
   }, [expensesByNote, notes]);
 
+  const handleShare = useCallback((note: Note) => {
+    setEditingNote(null);
+    setSharingNote(note);
+  }, []);
+
   return (
     <div className="min-h-screen bg-background">
-      <Header
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
+      <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} />
       <main className="pt-6">
         <CreateNote onCreateNote={createNote} />
         <NoteGrid
@@ -95,10 +91,7 @@ const Dashboard = () => {
         onOpenChange={(open) => !open && setEditingNote(null)}
         onUpdate={updateNote}
         onDelete={deleteNote}
-        onShare={(note) => {
-          setEditingNote(null);
-          setSharingNote(note);
-        }}
+        onShare={handleShare}
         onGetCollaborators={getCollaborators}
       />
       <ShareDialog

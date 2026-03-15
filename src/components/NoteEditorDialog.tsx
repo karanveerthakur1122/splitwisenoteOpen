@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, memo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,7 @@ import type { Note } from "@/hooks/useNotes";
 import NoteColorPicker from "./NoteColorPicker";
 import { useAuth } from "@/hooks/useAuth";
 import { useRealtimeNote, type PresenceUser } from "@/hooks/useRealtimeNote";
-import { useExpenses } from "@/hooks/useExpenses";
+import { useExpenseStore } from "@/stores/expenseStore";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -37,7 +37,7 @@ interface Participant {
   displayName: string;
 }
 
-const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators }: NoteEditorDialogProps) => {
+const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators }: NoteEditorDialogProps) => {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -60,16 +60,71 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
     }, []),
   });
 
-  const { expenses, addExpense, deleteExpense, updateExpensePayer, addItem, updateItem, deleteItem, setItemParticipants } = useExpenses(noteId);
+  // Zustand store
+  const fetchExpenses = useExpenseStore((s) => s.fetchExpenses);
+  const expenses = useExpenseStore((s) => (noteId ? s.expenses[noteId] || [] : []));
+  const addExpense = useExpenseStore((s) => s.addExpense);
+  const deleteExpense = useExpenseStore((s) => s.deleteExpense);
+  const updateExpensePayer = useExpenseStore((s) => s.updateExpensePayer);
+  const addItem = useExpenseStore((s) => s.addItem);
+  const updateItem = useExpenseStore((s) => s.updateItem);
+  const deleteItem = useExpenseStore((s) => s.deleteItem);
+  const setItemParticipants = useExpenseStore((s) => s.setItemParticipants);
+
+  // Fetch expenses when note opens
+  useEffect(() => {
+    if (noteId) fetchExpenses(noteId);
+  }, [noteId, fetchExpenses]);
+
+  // Realtime subscription for this note's expenses
+  useEffect(() => {
+    if (!noteId) return;
+    const channel = supabase
+      .channel(`exp-${noteId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "expenses", filter: `note_id=eq.${noteId}` }, () => fetchExpenses(noteId))
+      .on("postgres_changes", { event: "*", schema: "public", table: "expense_items" }, () => fetchExpenses(noteId))
+      .on("postgres_changes", { event: "*", schema: "public", table: "expense_item_participants" }, () => fetchExpenses(noteId))
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [noteId, fetchExpenses]);
+
+  // Stable callbacks bound to noteId
+  const handleAddExpense = useCallback(async () => {
+    if (!user || !noteId) return;
+    await addExpense(noteId, user.id);
+    setShowExpenses(true);
+  }, [user, noteId, addExpense]);
+
+  const handleDeleteExpense = useCallback((expenseId: string) => {
+    if (noteId) deleteExpense(noteId, expenseId);
+  }, [noteId, deleteExpense]);
+
+  const handleUpdatePayer = useCallback((expenseId: string, payerId: string) => {
+    if (noteId) updateExpensePayer(noteId, expenseId, payerId);
+  }, [noteId, updateExpensePayer]);
+
+  const handleAddItem = useCallback(async (expenseId: string, name: string, price: number) => {
+    if (!noteId) return null;
+    return addItem(noteId, expenseId, name, price);
+  }, [noteId, addItem]);
+
+  const handleUpdateItem = useCallback((itemId: string, updates: { name?: string; price?: number }) => {
+    if (noteId) updateItem(noteId, itemId, updates);
+  }, [noteId, updateItem]);
+
+  const handleDeleteItem = useCallback((itemId: string) => {
+    if (noteId) deleteItem(noteId, itemId);
+  }, [noteId, deleteItem]);
+
+  const handleSetParticipants = useCallback((itemId: string, userIds: string[]) => {
+    if (noteId) setItemParticipants(noteId, itemId, userIds);
+  }, [noteId, setItemParticipants]);
 
   // Load participants (owner + collaborators)
   useEffect(() => {
     if (!note || !open || !user) return;
-
     const loadParticipants = async () => {
       const parts: Participant[] = [];
-
-      // Owner (current user or note owner)
       if (note.user_id === user.id) {
         const { data: profile } = await supabase
           .from("profiles")
@@ -81,7 +136,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
           displayName: profile?.display_name || profile?.email || user.email || "You",
         });
       } else {
-        // Note owner
         const { data: ownerProfile } = await supabase
           .from("profiles")
           .select("display_name, email, user_id")
@@ -90,7 +144,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
         if (ownerProfile) {
           parts.push({ userId: ownerProfile.user_id, displayName: ownerProfile.display_name || ownerProfile.email || "Owner" });
         }
-        // Current user
         const { data: myProfile } = await supabase
           .from("profiles")
           .select("display_name, email")
@@ -101,8 +154,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
           displayName: myProfile?.display_name || myProfile?.email || user.email || "You",
         });
       }
-
-      // Collaborators
       if (onGetCollaborators) {
         const collabs = await onGetCollaborators(note.id);
         for (const c of collabs) {
@@ -114,14 +165,11 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
           }
         }
       }
-
       setParticipants(parts);
     };
-
     loadParticipants();
   }, [note, open, user, onGetCollaborators]);
 
-  // Auto-show expenses if there are any
   useEffect(() => {
     if (expenses.length > 0) setShowExpenses(true);
   }, [expenses.length]);
@@ -166,12 +214,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
     onOpenChange(false);
     setShowColors(false);
     setShowExpenses(false);
-  };
-
-  const handleAddExpense = async () => {
-    if (!user) return;
-    await addExpense(user.id);
-    setShowExpenses(true);
   };
 
   if (!note) return null;
@@ -252,7 +294,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
             </p>
           )}
 
-          {/* Expense Blocks */}
           {showExpenses && (
             <div className="space-y-3 pt-1">
               <div className="flex items-center justify-between">
@@ -271,12 +312,12 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
                   key={expense.id}
                   expense={expense}
                   participants={participants}
-                  onUpdatePayer={updateExpensePayer}
-                  onAddItem={addItem}
-                  onUpdateItem={updateItem}
-                  onDeleteItem={deleteItem}
-                  onSetParticipants={setItemParticipants}
-                  onDeleteExpense={deleteExpense}
+                  onUpdatePayer={handleUpdatePayer}
+                  onAddItem={handleAddItem}
+                  onUpdateItem={handleUpdateItem}
+                  onDeleteItem={handleDeleteItem}
+                  onSetParticipants={handleSetParticipants}
+                  onDeleteExpense={handleDeleteExpense}
                 />
               ))}
 
@@ -323,7 +364,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
                 <UserPlus className="h-4 w-4" />
               </Button>
             )}
-            {/* Add Expense toggle */}
             {!showExpenses && (
               <Button
                 variant="ghost"
@@ -357,6 +397,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
       </DialogContent>
     </Dialog>
   );
-};
+});
+NoteEditorDialog.displayName = "NoteEditorDialog";
 
 export default NoteEditorDialog;

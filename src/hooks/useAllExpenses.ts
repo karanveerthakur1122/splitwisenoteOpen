@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Expense, ExpenseItem, ExpenseItemParticipant } from "./useExpenses";
+import type { Expense, ExpenseItem, ExpenseItemParticipant } from "@/stores/expenseStore";
 
 /**
  * Fetches all expenses for a list of note IDs.

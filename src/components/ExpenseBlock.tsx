@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, memo, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Trash2, Plus, X } from "lucide-react";
-import type { Expense } from "@/hooks/useExpenses";
+import type { Expense } from "@/stores/expenseStore";
 
 interface Participant {
   userId: string;
@@ -21,7 +21,124 @@ interface ExpenseBlockProps {
   onDeleteExpense: (expenseId: string) => void;
 }
 
-const ExpenseBlock = ({
+/** Uncontrolled input that commits on blur/enter with debounce */
+const DebouncedInput = memo(({
+  defaultValue,
+  onCommit,
+  type = "text",
+  placeholder,
+  className,
+}: {
+  defaultValue: string | number;
+  onCommit: (value: string) => void;
+  type?: string;
+  placeholder?: string;
+  className?: string;
+}) => {
+  const ref = useRef<HTMLInputElement>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+
+  // Sync defaultValue when it changes externally
+  useEffect(() => {
+    if (ref.current && ref.current !== document.activeElement) {
+      ref.current.value = String(defaultValue);
+    }
+  }, [defaultValue]);
+
+  const commit = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (ref.current) onCommit(ref.current.value);
+  }, [onCommit]);
+
+  const handleChange = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      if (ref.current) onCommit(ref.current.value);
+    }, 300);
+  }, [onCommit]);
+
+  return (
+    <input
+      ref={ref}
+      type={type}
+      defaultValue={defaultValue}
+      placeholder={placeholder}
+      className={className}
+      onChange={handleChange}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === "Enter" && commit()}
+    />
+  );
+});
+DebouncedInput.displayName = "DebouncedInput";
+
+const ItemRow = memo(({
+  item,
+  participants,
+  onUpdateItem,
+  onDeleteItem,
+  onSetParticipants,
+}: {
+  item: Expense["items"][0];
+  participants: Participant[];
+  onUpdateItem: (itemId: string, updates: { name?: string; price?: number }) => void;
+  onDeleteItem: (itemId: string) => void;
+  onSetParticipants: (itemId: string, userIds: string[]) => void;
+}) => {
+  const itemParticipantIds = item.participants.map((p) => p.user_id);
+
+  return (
+    <div className="flex flex-col gap-1.5 p-2 rounded-md bg-secondary/50 border">
+      <div className="flex items-center gap-2">
+        <DebouncedInput
+          defaultValue={item.name}
+          onCommit={(v) => onUpdateItem(item.id, { name: v })}
+          placeholder="Item name"
+          className="h-7 text-sm flex-1 border-0 bg-transparent px-1 outline-none"
+        />
+        <div className="flex items-center gap-1">
+          <span className="text-xs text-muted-foreground">₹</span>
+          <DebouncedInput
+            type="number"
+            defaultValue={item.price}
+            onCommit={(v) => onUpdateItem(item.id, { price: parseFloat(v) || 0 })}
+            className="h-7 text-sm w-20 border-0 bg-transparent px-1 outline-none"
+          />
+        </div>
+        <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => onDeleteItem(item.id)}>
+          <X className="h-3 w-3" />
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="text-xs text-muted-foreground font-medium mr-0.5">Between:</span>
+        {participants.map((p) => {
+          const selected = itemParticipantIds.includes(p.userId);
+          return (
+            <button
+              key={p.userId}
+              onClick={() => {
+                const newIds = selected
+                  ? itemParticipantIds.filter((id) => id !== p.userId)
+                  : [...itemParticipantIds, p.userId];
+                onSetParticipants(item.id, newIds);
+              }}
+              className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
+                selected
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-background text-muted-foreground border-border hover:border-primary/50"
+              }`}
+            >
+              {p.displayName}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+});
+ItemRow.displayName = "ItemRow";
+
+const ExpenseBlock = memo(({
   expense,
   participants,
   onUpdatePayer,
@@ -34,20 +151,17 @@ const ExpenseBlock = ({
   const [newItemName, setNewItemName] = useState("");
   const [newItemPrice, setNewItemPrice] = useState("");
 
-  const handleAddItem = async () => {
+  const handleAddItem = useCallback(async () => {
     const name = newItemName.trim();
     const price = parseFloat(newItemPrice);
     if (!name || isNaN(price) || price <= 0) return;
     const itemId = await onAddItem(expense.id, name, price);
     if (itemId) {
-      // Auto-select all participants
       onSetParticipants(itemId, participants.map((p) => p.userId));
       setNewItemName("");
       setNewItemPrice("");
     }
-  };
-
-  const payerName = participants.find((p) => p.userId === expense.payer_id)?.displayName || "Unknown";
+  }, [newItemName, newItemPrice, expense.id, onAddItem, onSetParticipants, participants]);
 
   return (
     <div className="rounded-lg border bg-card p-4 space-y-3">
@@ -72,63 +186,19 @@ const ExpenseBlock = ({
         </Button>
       </div>
 
-      {/* Items list */}
       <div className="space-y-2">
-        {expense.items.map((item) => {
-          const itemParticipantIds = item.participants.map((p) => p.user_id);
-          return (
-            <div key={item.id} className="flex flex-col gap-1.5 p-2 rounded-md bg-secondary/50 border">
-              <div className="flex items-center gap-2">
-                <Input
-                  value={item.name}
-                  onChange={(e) => onUpdateItem(item.id, { name: e.target.value })}
-                  placeholder="Item name"
-                  className="h-7 text-sm flex-1 border-0 bg-transparent px-1"
-                />
-                <div className="flex items-center gap-1">
-                  <span className="text-xs text-muted-foreground">₹</span>
-                  <Input
-                    type="number"
-                    value={item.price}
-                    onChange={(e) => onUpdateItem(item.id, { price: parseFloat(e.target.value) || 0 })}
-                    className="h-7 text-sm w-20 border-0 bg-transparent px-1"
-                  />
-                </div>
-                <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => onDeleteItem(item.id)}>
-                  <X className="h-3 w-3" />
-                </Button>
-              </div>
-              {/* Participant chips */}
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="text-xs text-muted-foreground font-medium mr-0.5">Between:</span>
-                {participants.map((p) => {
-                  const selected = itemParticipantIds.includes(p.userId);
-                  return (
-                    <button
-                      key={p.userId}
-                      onClick={() => {
-                        const newIds = selected
-                          ? itemParticipantIds.filter((id) => id !== p.userId)
-                          : [...itemParticipantIds, p.userId];
-                        onSetParticipants(item.id, newIds);
-                      }}
-                      className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
-                        selected
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-background text-muted-foreground border-border hover:border-primary/50"
-                      }`}
-                    >
-                      {p.displayName}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
+        {expense.items.map((item) => (
+          <ItemRow
+            key={item.id}
+            item={item}
+            participants={participants}
+            onUpdateItem={onUpdateItem}
+            onDeleteItem={onDeleteItem}
+            onSetParticipants={onSetParticipants}
+          />
+        ))}
       </div>
 
-      {/* Add item row */}
       <div className="flex items-center gap-2">
         <Input
           value={newItemName}
@@ -152,6 +222,7 @@ const ExpenseBlock = ({
       </div>
     </div>
   );
-};
+});
+ExpenseBlock.displayName = "ExpenseBlock";
 
 export default ExpenseBlock;
