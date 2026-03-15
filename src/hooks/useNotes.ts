@@ -93,6 +93,7 @@ export const useNotes = (showArchived = false) => {
 
   const createNote = async (note: Partial<Note>) => {
     if (!user) return null;
+    setIsCreating(true);
     const { data, error } = await supabase
       .from("notes")
       .insert({ ...note, user_id: user.id })
