@@ -261,6 +261,7 @@ const ShareDialog = forwardRef<HTMLDivElement, ShareDialogProps>(({
       </DialogContent>
     </Dialog>
   );
-};
+});
+ShareDialog.displayName = "ShareDialog";
 
 export default ShareDialog;

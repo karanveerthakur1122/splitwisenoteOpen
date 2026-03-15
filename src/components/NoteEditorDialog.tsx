@@ -422,7 +422,7 @@ const NoteEditorDialog = memo(forwardRef<HTMLDivElement, NoteEditorDialogProps>(
     />
     </>
   );
-});
+}));
 NoteEditorDialog.displayName = "NoteEditorDialog";
 
 export default NoteEditorDialog;
