@@ -38,7 +38,7 @@ interface Participant {
   displayName: string;
 }
 
-const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators }: NoteEditorDialogProps) => {
+const NoteEditorDialog = memo(forwardRef<HTMLDivElement, NoteEditorDialogProps>(({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators }, _ref) => {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
