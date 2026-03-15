@@ -240,161 +240,163 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className={cn("sm:max-w-lg max-h-[85vh] overflow-y-auto", colorClass)}>
-        <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle className="sr-only">Edit note</DialogTitle>
-            {presenceUsers.length > 0 && (
-              <div className="flex items-center gap-1">
-                {presenceUsers.map((pu) => (
-                  <Tooltip key={pu.userId}>
-                    <TooltipTrigger asChild>
-                      <div className="relative">
-                        <Avatar className="h-7 w-7" style={{ outline: `2px solid ${pu.color}`, outlineOffset: '1px' }}>
-                          <AvatarFallback
-                            className="text-[10px] font-semibold"
-                            style={{ backgroundColor: pu.color, color: "white" }}
-                          >
-                            {pu.displayName[0]?.toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        {pu.isTyping && (
-                          <span
-                            className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card animate-pulse"
-                            style={{ backgroundColor: pu.color }}
-                          />
-                        )}
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      <p className="text-xs">{pu.displayName}{pu.isTyping ? " (typing...)" : ""}</p>
-                    </TooltipContent>
-                  </Tooltip>
+      <DialogContent className={cn("sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0", colorClass)}>
+        <div className="flex-1 overflow-y-auto p-6 pb-0">
+          <DialogHeader>
+            <div className="flex items-center justify-between">
+              <DialogTitle className="sr-only">Edit note</DialogTitle>
+              {presenceUsers.length > 0 && (
+                <div className="flex items-center gap-1">
+                  {presenceUsers.map((pu) => (
+                    <Tooltip key={pu.userId}>
+                      <TooltipTrigger asChild>
+                        <div className="relative">
+                          <Avatar className="h-7 w-7" style={{ outline: `2px solid ${pu.color}`, outlineOffset: '1px' }}>
+                            <AvatarFallback
+                              className="text-[10px] font-semibold"
+                              style={{ backgroundColor: pu.color, color: "white" }}
+                            >
+                              {pu.displayName[0]?.toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          {pu.isTyping && (
+                            <span
+                              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card animate-pulse"
+                              style={{ backgroundColor: pu.color }}
+                            />
+                          )}
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        <p className="text-xs">{pu.displayName}{pu.isTyping ? " (typing...)" : ""}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  ))}
+                </div>
+              )}
+            </div>
+          </DialogHeader>
+          <div className="space-y-3">
+            <Input
+              value={title}
+              onChange={handleTitleChange}
+              placeholder="Title"
+              className="border-0 bg-transparent px-0 text-base font-medium focus-visible:ring-0"
+            />
+            <Textarea
+              value={content}
+              onChange={handleContentChange}
+              placeholder="Note content..."
+              className="border-0 bg-transparent px-0 min-h-[120px] resize-none focus-visible:ring-0"
+            />
+
+            {typingUsers.length > 0 && (
+              <p className="text-xs text-muted-foreground animate-pulse">
+                {typingUsers.map((u) => u.displayName).join(", ")}{" "}
+                {typingUsers.length === 1 ? "is" : "are"} typing...
+              </p>
+            )}
+
+            {showExpenses && (
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <Receipt className="h-3.5 w-3.5" />
+                    Expenses
+                  </p>
+                  <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={handleAddExpense}>
+                    <Plus className="h-3 w-3" />
+                    Add Expense
+                  </Button>
+                </div>
+
+                {expenses.map((expense) => (
+                  <ExpenseBlock
+                    key={expense.id}
+                    expense={expense}
+                    participants={participants}
+                    onUpdatePayer={handleUpdatePayer}
+                    onAddItem={handleAddItem}
+                    onUpdateItem={handleUpdateItem}
+                    onDeleteItem={handleDeleteItem}
+                    onSetParticipants={handleSetParticipants}
+                    onDeleteExpense={handleDeleteExpense}
+                  />
                 ))}
+
+                <ExpenseSummary expenses={expenses} participants={participants} />
               </div>
             )}
           </div>
-        </DialogHeader>
-        <div className="space-y-3">
-          <Input
-            value={title}
-            onChange={handleTitleChange}
-            placeholder="Title"
-            className="border-0 bg-transparent px-0 text-base font-medium focus-visible:ring-0"
-          />
-          <Textarea
-            value={content}
-            onChange={handleContentChange}
-            placeholder="Note content..."
-            className="border-0 bg-transparent px-0 min-h-[120px] resize-none focus-visible:ring-0"
-          />
+        </div>
 
-          {typingUsers.length > 0 && (
-            <p className="text-xs text-muted-foreground animate-pulse">
-              {typingUsers.map((u) => u.displayName).join(", ")}{" "}
-              {typingUsers.length === 1 ? "is" : "are"} typing...
-            </p>
-          )}
-
-          {showExpenses && (
-            <div className="space-y-3 pt-1">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Receipt className="h-3.5 w-3.5" />
-                  Expenses
-                </p>
-                <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={handleAddExpense}>
-                  <Plus className="h-3 w-3" />
-                  Add Expense
-                </Button>
-              </div>
-
-              {expenses.map((expense) => (
-                <ExpenseBlock
-                  key={expense.id}
-                  expense={expense}
-                  participants={participants}
-                  onUpdatePayer={handleUpdatePayer}
-                  onAddItem={handleAddItem}
-                  onUpdateItem={handleUpdateItem}
-                  onDeleteItem={handleDeleteItem}
-                  onSetParticipants={handleSetParticipants}
-                  onDeleteExpense={handleDeleteExpense}
-                />
-              ))}
-
-              <ExpenseSummary expenses={expenses} participants={participants} />
-            </div>
-          )}
-
-          <div className="flex items-center gap-1 pt-2">
+        <div className="flex items-center gap-1 p-4 pt-2 border-t border-border/40 shrink-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => onUpdate(note.id, { is_pinned: !note.is_pinned })}
+          >
+            <Pin className="h-4 w-4" fill={note.is_pinned ? "currentColor" : "none"} />
+          </Button>
+          <div className="relative">
             <Button
               variant="ghost"
               size="icon"
               className="h-8 w-8"
-              onClick={() => onUpdate(note.id, { is_pinned: !note.is_pinned })}
+              onClick={() => setShowColors(!showColors)}
             >
-              <Pin className="h-4 w-4" fill={note.is_pinned ? "currentColor" : "none"} />
+              <Palette className="h-4 w-4" />
             </Button>
-            <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => setShowColors(!showColors)}
-              >
-                <Palette className="h-4 w-4" />
-              </Button>
-              {showColors && (
-                <NoteColorPicker
-                  selectedColor={note.color}
-                  onSelectColor={(c) => {
-                    onUpdate(note.id, { color: c });
-                    setShowColors(false);
-                  }}
-                />
-              )}
-            </div>
-            {isOwner && onShare && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => onShare(note)}
-                title="Share"
-              >
-                <UserPlus className="h-4 w-4" />
-              </Button>
-            )}
-            {!showExpenses && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={handleAddExpense}
-                title="Add Expense"
-              >
-                <Receipt className="h-4 w-4" />
-              </Button>
-            )}
-            {isOwner && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-destructive hover:text-destructive"
-                onClick={() => {
-                  onDelete(note.id);
-                  onOpenChange(false);
+            {showColors && (
+              <NoteColorPicker
+                selectedColor={note.color}
+                onSelectColor={(c) => {
+                  onUpdate(note.id, { color: c });
+                  setShowColors(false);
                 }}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              />
             )}
-            <div className="flex-1" />
-            <Button variant="ghost" size="sm" onClick={handleClose}>
-              Close
-            </Button>
           </div>
+          {isOwner && onShare && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => onShare(note)}
+              title="Share"
+            >
+              <UserPlus className="h-4 w-4" />
+            </Button>
+          )}
+          {!showExpenses && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={handleAddExpense}
+              title="Add Expense"
+            >
+              <Receipt className="h-4 w-4" />
+            </Button>
+          )}
+          {isOwner && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-destructive hover:text-destructive"
+              onClick={() => {
+                onDelete(note.id);
+                onOpenChange(false);
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
+          <div className="flex-1" />
+          <Button variant="ghost" size="sm" onClick={handleClose}>
+            Close
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
