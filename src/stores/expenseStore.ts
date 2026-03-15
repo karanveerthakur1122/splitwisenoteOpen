@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { cacheExpensesForNote, getCachedExpenses } from "@/lib/db";
 
 export interface ExpenseItemParticipant {
   id: string;
@@ -70,6 +71,19 @@ export const useExpenseStore = create<ExpenseState>()(
         _lastFetch: { ...s._lastFetch, [noteId]: now },
       }));
 
+      // 1. Load from IndexedDB cache first (instant)
+      if (!get().expenses[noteId]?.length) {
+        try {
+          const cached = await getCachedExpenses(noteId);
+          if (cached.length > 0) {
+            set((s) => ({
+              expenses: { ...s.expenses, [noteId]: cached as Expense[] },
+            }));
+          }
+        } catch {}
+      }
+
+      // 2. Fetch from server (background)
       const { data: expenseRows, error } = await supabase
         .from("expenses")
         .select("*")
@@ -78,7 +92,7 @@ export const useExpenseStore = create<ExpenseState>()(
 
       if (error || !expenseRows) {
         set((s) => ({
-          expenses: { ...s.expenses, [noteId]: [] },
+          expenses: { ...s.expenses, [noteId]: s.expenses[noteId] || [] },
           loading: { ...s.loading, [noteId]: false },
         }));
         return;
@@ -90,6 +104,7 @@ export const useExpenseStore = create<ExpenseState>()(
           expenses: { ...s.expenses, [noteId]: [] },
           loading: { ...s.loading, [noteId]: false },
         }));
+        try { await cacheExpensesForNote(noteId, []); } catch {}
         return;
       }
 
@@ -124,6 +139,11 @@ export const useExpenseStore = create<ExpenseState>()(
         expenses: { ...s.expenses, [noteId]: result },
         loading: { ...s.loading, [noteId]: false },
       }));
+
+      // 3. Cache to IndexedDB
+      try {
+        await cacheExpensesForNote(noteId, result);
+      } catch {}
     },
 
     addExpense: async (noteId, payerId) => {
@@ -139,7 +159,6 @@ export const useExpenseStore = create<ExpenseState>()(
       }
 
       const newExpense: Expense = { ...(data as any), items: [] };
-      // Optimistic update
       set((s) => ({
         expenses: {
           ...s.expenses,
@@ -150,7 +169,6 @@ export const useExpenseStore = create<ExpenseState>()(
     },
 
     deleteExpense: async (noteId, expenseId) => {
-      // Optimistic
       set((s) => ({
         expenses: {
           ...s.expenses,
@@ -165,7 +183,6 @@ export const useExpenseStore = create<ExpenseState>()(
     },
 
     updateExpensePayer: async (noteId, expenseId, payerId) => {
-      // Optimistic
       set((s) => ({
         expenses: {
           ...s.expenses,
@@ -206,7 +223,6 @@ export const useExpenseStore = create<ExpenseState>()(
     },
 
     updateItem: async (noteId, itemId, updates) => {
-      // Optimistic
       set((s) => ({
         expenses: {
           ...s.expenses,
@@ -226,7 +242,6 @@ export const useExpenseStore = create<ExpenseState>()(
     },
 
     deleteItem: async (noteId, itemId) => {
-      // Optimistic
       set((s) => ({
         expenses: {
           ...s.expenses,
@@ -244,7 +259,6 @@ export const useExpenseStore = create<ExpenseState>()(
     },
 
     setItemParticipants: async (noteId, itemId, userIds) => {
-      // Optimistic
       const newParticipants = userIds.map((uid) => ({
         id: `temp-${uid}`,
         item_id: itemId,
@@ -272,7 +286,6 @@ export const useExpenseStore = create<ExpenseState>()(
           return;
         }
       }
-      // Fetch real IDs
       get().fetchExpenses(noteId);
     },
   }))
