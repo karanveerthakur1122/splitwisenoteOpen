@@ -29,24 +29,35 @@ interface ResolvedConfig {
 }
 
 async function resolveAIConfig(userId: string, supabaseAdmin: any): Promise<ResolvedConfig> {
-  // 1. Try user's active key
-  const { data: userKeys } = await supabaseAdmin
+  // 1. Try user's active key - use separate queries to avoid join issues
+  const { data: userKeys, error: keyErr } = await supabaseAdmin
     .from("ai_user_keys")
-    .select("*, ai_providers(*)")
+    .select("id, user_id, provider_id, api_key_encrypted, is_active")
     .eq("user_id", userId)
-    .eq("is_active", true)
-    .limit(2);
+    .eq("is_active", true);
+
+  console.log("User keys found:", userKeys?.length, "error:", keyErr?.message);
 
   if (userKeys && userKeys.length > 0) {
-    for (const key of userKeys) {
-      const provider = key.ai_providers;
+    const key = userKeys[0];
+
+    // Fetch provider separately
+    const { data: provider } = await supabaseAdmin
+      .from("ai_providers")
+      .select("id, name, provider_key, base_url")
+      .eq("id", key.provider_id)
+      .single();
+
+    console.log("Provider resolved:", provider?.provider_key, "key ends with:", key.api_key_encrypted?.slice(-4));
+
+    if (provider) {
       // Get user's preferred model
       const { data: userModel } = await supabaseAdmin
         .from("ai_user_models")
         .select("model_name")
         .eq("user_id", userId)
         .eq("provider_id", provider.id)
-        .single();
+        .maybeSingle();
 
       const defaultModel = provider.provider_key === "gemini" ? "gemini-2.0-flash" : "gpt-4o-mini";
 
@@ -65,7 +76,7 @@ async function resolveAIConfig(userId: string, supabaseAdmin: any): Promise<Reso
   if (systemKey) {
     const { data: defaultProvider } = await supabaseAdmin
       .from("ai_providers")
-      .select("*")
+      .select("id")
       .eq("provider_key", "gemini")
       .single();
 
@@ -81,8 +92,8 @@ async function resolveAIConfig(userId: string, supabaseAdmin: any): Promise<Reso
   throw new Error("AI_INVALID_KEY");
 }
 
-async function callGemini(apiKey: string, model: string, noteContent: string) {
-  const response = await fetch(
+async function callGemini(apiKey: string, model: string, noteContent: string): Promise<Response> {
+  return await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
     {
       method: "POST",
@@ -95,11 +106,10 @@ async function callGemini(apiKey: string, model: string, noteContent: string) {
       }),
     }
   );
-  return response;
 }
 
-async function callOpenAI(apiKey: string, model: string, noteContent: string) {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+async function callOpenAI(apiKey: string, model: string, noteContent: string): Promise<Response> {
+  return await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -114,7 +124,52 @@ async function callOpenAI(apiKey: string, model: string, noteContent: string) {
       response_format: { type: "json_object" },
     }),
   });
-  return response;
+}
+
+async function callWithRetry(
+  fn: () => Promise<Response>,
+  maxRetries: number = 3,
+  initialDelay: number = 2000
+): Promise<Response> {
+  let lastResponse: Response | null = null;
+
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    const response = await fn();
+
+    if (response.ok) return response;
+
+    // Only retry on 429 (rate limit)
+    if (response.status !== 429) return response;
+
+    lastResponse = response;
+
+    // Check if Gemini tells us how long to wait
+    const body = await response.text();
+    let retryDelay = initialDelay * Math.pow(2, attempt);
+    
+    try {
+      const errData = JSON.parse(body);
+      const retryInfo = errData?.error?.details?.find((d: any) => d["@type"]?.includes("RetryInfo"));
+      if (retryInfo?.retryDelay) {
+        const seconds = parseInt(retryInfo.retryDelay);
+        if (!isNaN(seconds) && seconds > 0 && seconds <= 30) {
+          retryDelay = (seconds + 1) * 1000;
+        }
+      }
+    } catch {}
+
+    console.log(`Rate limited (attempt ${attempt + 1}/${maxRetries}), retrying in ${retryDelay}ms`);
+    
+    if (attempt < maxRetries - 1) {
+      await new Promise(resolve => setTimeout(resolve, retryDelay));
+    }
+  }
+
+  // Return a synthetic 429 response if all retries failed
+  return new Response(
+    JSON.stringify({ error: "Rate limit exceeded after retries" }),
+    { status: 429, headers: { "Content-Type": "application/json" } }
+  );
 }
 
 function mapErrorCode(status: number): string {
@@ -130,7 +185,6 @@ serve(async (req) => {
   try {
     const { noteContent } = await req.json();
 
-    // Get user from auth header
     const authHeader = req.headers.get("Authorization");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -154,11 +208,11 @@ serve(async (req) => {
       });
     }
 
-    // Resolve AI config (user key → system fallback)
+    // Resolve AI config
     let config: ResolvedConfig;
     try {
       config = await resolveAIConfig(userId, supabaseAdmin);
-    } catch (e: any) {
+    } catch {
       return new Response(JSON.stringify({
         error: "No AI API key configured. Please add one in Settings → AI Settings.",
         errorCode: "AI_INVALID_KEY",
@@ -167,12 +221,22 @@ serve(async (req) => {
       });
     }
 
-    // Call the appropriate provider
-    let response: Response;
-    if (config.providerKey === "openai") {
-      response = await callOpenAI(config.apiKey, config.model, noteContent);
-    } else {
-      response = await callGemini(config.apiKey, config.model, noteContent);
+    console.log(`Using ${config.source} key for provider ${config.providerKey}, model ${config.model}`);
+
+    // Call with retry
+    const callFn = config.providerKey === "openai"
+      ? () => callOpenAI(config.apiKey, config.model, noteContent)
+      : () => callGemini(config.apiKey, config.model, noteContent);
+
+    let response = await callWithRetry(callFn, 3, 3000);
+
+    // If user key failed after retries, try system fallback with DIFFERENT key
+    if (!response.ok && config.source === "user") {
+      const systemKey = Deno.env.get("GEMINI_API_KEY");
+      if (systemKey && systemKey !== config.apiKey) {
+        console.log("User key failed, trying system fallback (different key)");
+        response = await callWithRetry(() => callGemini(systemKey, "gemini-2.0-flash", noteContent), 2, 3000);
+      }
     }
 
     if (!response.ok) {
@@ -180,39 +244,11 @@ serve(async (req) => {
       const errorText = await response.text();
       console.error(`AI error (${config.providerKey}):`, response.status, errorText);
 
-      // If user key failed, try system fallback
-      if (config.source === "user") {
-        const systemKey = Deno.env.get("GEMINI_API_KEY");
-        if (systemKey) {
-          console.log("User key failed, trying system fallback");
-          const fallback = await callGemini(systemKey, "gemini-2.0-flash", noteContent);
-          if (fallback.ok) {
-            const fbData = await fallback.json();
-            const text = fbData.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) {
-              const parsed = JSON.parse(text);
-              // Log usage
-              const tokensUsed = fbData.usageMetadata?.totalTokenCount || 0;
-              await supabaseAdmin.from("ai_usage_logs").insert({
-                user_id: userId,
-                provider_id: config.providerId,
-                model: "gemini-2.0-flash",
-                tokens_used: tokensUsed,
-                request_type: "expense_parse",
-              });
-              return new Response(JSON.stringify(parsed), {
-                status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-              });
-            }
-          }
-        }
-      }
-
       return new Response(JSON.stringify({
         error: errorCode === "AI_QUOTA_EXCEEDED"
           ? "AI quota exhausted. Add a new key in Settings → AI Settings."
           : errorCode === "AI_RATE_LIMIT"
-          ? "Rate limit exceeded. Please try again later."
+          ? "Rate limit exceeded. Please wait a minute and try again."
           : errorCode === "AI_INVALID_KEY"
           ? "Invalid API key. Update it in Settings → AI Settings."
           : "AI provider is currently unavailable.",
@@ -222,7 +258,7 @@ serve(async (req) => {
       });
     }
 
-    // Parse response based on provider
+    // Parse response
     const data = await response.json();
     let parsed: any;
     let tokensUsed = 0;
@@ -237,7 +273,6 @@ serve(async (req) => {
       parsed = JSON.parse(text);
       tokensUsed = data.usageMetadata?.totalTokenCount || 0;
     } else {
-      // OpenAI
       const content = data.choices?.[0]?.message?.content;
       if (!content) {
         return new Response(JSON.stringify({ error: "No transactions found", transactions: [] }), {
