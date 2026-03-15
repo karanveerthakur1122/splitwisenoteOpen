@@ -1,14 +1,18 @@
+import { lazy, Suspense } from "react";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotes, type Note } from "@/hooks/useNotes";
 import Header from "@/components/Header";
 import CreateNote from "@/components/CreateNote";
 import NoteGrid from "@/components/NoteGrid";
-import NoteEditorDialog from "@/components/NoteEditorDialog";
-import ShareDialog from "@/components/ShareDialog";
 import { useRealtimeNotesList } from "@/hooks/useRealtimeNote";
 import { useAllExpenses } from "@/hooks/useAllExpenses";
 import { supabase } from "@/integrations/supabase/client";
+import InstallBanner from "@/components/InstallBanner";
+
+// Lazy load heavy dialogs
+const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
+const ShareDialog = lazy(() => import("@/components/ShareDialog"));
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -85,26 +89,29 @@ const Dashboard = () => {
           profileMap={profileMap}
         />
       </main>
-      <NoteEditorDialog
-        note={editingNote}
-        open={!!editingNote}
-        onOpenChange={(open) => !open && setEditingNote(null)}
-        onUpdate={updateNote}
-        onDelete={deleteNote}
-        onShare={handleShare}
-        onGetCollaborators={getCollaborators}
-      />
-      <ShareDialog
-        note={sharingNote}
-        open={!!sharingNote}
-        onOpenChange={(open) => !open && setSharingNote(null)}
-        onGenerateShareToken={generateShareToken}
-        onRemoveShareToken={removeShareToken}
-        onAddCollaborator={addCollaborator}
-        onRemoveCollaborator={removeCollaborator}
-        onUpdatePermission={updateCollaboratorPermission}
-        onGetCollaborators={getCollaborators}
-      />
+      <Suspense fallback={null}>
+        <NoteEditorDialog
+          note={editingNote}
+          open={!!editingNote}
+          onOpenChange={(open) => !open && setEditingNote(null)}
+          onUpdate={updateNote}
+          onDelete={deleteNote}
+          onShare={handleShare}
+          onGetCollaborators={getCollaborators}
+        />
+        <ShareDialog
+          note={sharingNote}
+          open={!!sharingNote}
+          onOpenChange={(open) => !open && setSharingNote(null)}
+          onGenerateShareToken={generateShareToken}
+          onRemoveShareToken={removeShareToken}
+          onAddCollaborator={addCollaborator}
+          onRemoveCollaborator={removeCollaborator}
+          onUpdatePermission={updateCollaboratorPermission}
+          onGetCollaborators={getCollaborators}
+        />
+      </Suspense>
+      <InstallBanner />
     </div>
   );
 };

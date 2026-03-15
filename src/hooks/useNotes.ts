@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { db, cacheNotes, type LocalNote } from "@/lib/db";
 
 export interface Note {
   id: string;
@@ -39,9 +40,28 @@ export const useNotes = (showArchived = false) => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
+  // Load from IndexedDB first, then sync from server
   const fetchNotes = useCallback(async () => {
     if (!user) return;
-    // RLS now returns both own notes and shared notes
+
+    // 1. Instant: load from IndexedDB cache
+    try {
+      const cached = await db.notes
+        .filter((n) => n.is_archived === showArchived)
+        .toArray();
+      if (cached.length > 0) {
+        const sorted = cached.sort((a, b) => {
+          if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+          return b.updated_at.localeCompare(a.updated_at);
+        });
+        setNotes(sorted as Note[]);
+        setLoading(false);
+      }
+    } catch {
+      // IndexedDB not available, continue with network
+    }
+
+    // 2. Background: fetch from server
     const { data, error } = await supabase
       .from("notes")
       .select("*")
@@ -50,11 +70,20 @@ export const useNotes = (showArchived = false) => {
       .order("updated_at", { ascending: false });
 
     if (error) {
-      toast.error("Failed to load notes");
+      if (loading) setLoading(false);
       return;
     }
-    setNotes((data as Note[]) || []);
+
+    const serverNotes = (data as Note[]) || [];
+    setNotes(serverNotes);
     setLoading(false);
+
+    // 3. Cache to IndexedDB in background
+    try {
+      await cacheNotes(serverNotes as unknown as LocalNote[]);
+    } catch {
+      // Silently fail cache
+    }
   }, [user, showArchived]);
 
   useEffect(() => {
@@ -72,26 +101,41 @@ export const useNotes = (showArchived = false) => {
       toast.error("Failed to create note");
       return null;
     }
-    setNotes((prev) => [data as Note, ...prev]);
-    return data as Note;
+    const newNote = data as Note;
+    setNotes((prev) => [newNote, ...prev]);
+    // Cache
+    try {
+      await db.notes.put({ ...newNote, _localVersion: 0, _synced: true } as LocalNote);
+    } catch {}
+    return newNote;
   };
 
   const updateNote = async (id: string, updates: Partial<Note>) => {
+    // Optimistic update
+    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, ...updates } : n)));
+    // Update cache optimistically
+    try {
+      await db.notes.update(id, updates);
+    } catch {}
+
     const { error } = await supabase.from("notes").update(updates).eq("id", id);
     if (error) {
       toast.error("Failed to update note");
       return;
     }
-    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, ...updates } : n)));
   };
 
   const deleteNote = async (id: string) => {
+    setNotes((prev) => prev.filter((n) => n.id !== id));
+    try {
+      await db.notes.delete(id);
+    } catch {}
+
     const { error } = await supabase.from("notes").delete().eq("id", id);
     if (error) {
       toast.error("Failed to delete note");
       return;
     }
-    setNotes((prev) => prev.filter((n) => n.id !== id));
     toast.success("Note deleted");
   };
 
@@ -128,7 +172,6 @@ export const useNotes = (showArchived = false) => {
   ): Promise<boolean> => {
     if (!user) return false;
 
-    // Look up user by email in profiles
     const { data: profile } = await supabase
       .from("profiles")
       .select("user_id")
@@ -203,7 +246,6 @@ export const useNotes = (showArchived = false) => {
       return [];
     }
 
-    // Fetch profiles for each collaborator
     const collaborators = data as Collaborator[];
     const userIds = collaborators.map((c) => c.user_id);
 
@@ -230,7 +272,6 @@ export const useNotes = (showArchived = false) => {
     return collaborators;
   };
 
-  // Join via share token
   const joinViaShareToken = async (token: string): Promise<Note | null> => {
     if (!user) return null;
 
@@ -250,7 +291,6 @@ export const useNotes = (showArchived = false) => {
       return note as Note;
     }
 
-    // Check if already a collaborator
     const { data: existing } = await supabase
       .from("note_collaborators")
       .select("id")
@@ -263,7 +303,6 @@ export const useNotes = (showArchived = false) => {
       return note as Note;
     }
 
-    // Add as viewer by default
     const { error: insertError } = await supabase.from("note_collaborators").insert({
       note_id: (note as Note).id,
       user_id: user.id,
