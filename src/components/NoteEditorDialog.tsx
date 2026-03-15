@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +13,10 @@ import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
 import NoteColorPicker from "./NoteColorPicker";
 import { useAuth } from "@/hooks/useAuth";
+import { useRealtimeNote, type PresenceUser } from "@/hooks/useRealtimeNote";
+import { supabase } from "@/integrations/supabase/client";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface NoteEditorDialogProps {
   note: Note | null;
@@ -29,6 +33,21 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [showColors, setShowColors] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const isLocalChangeRef = useRef(false);
+
+  // Realtime collaboration
+  const { presenceUsers, trackTyping } = useRealtimeNote({
+    noteId: open && note ? note.id : null,
+    onRemoteUpdate: useCallback((updatedNote: Partial<Note>) => {
+      // Only apply remote changes if we're not actively editing
+      if (!isLocalChangeRef.current) {
+        if (updatedNote.title !== undefined) setTitle(updatedNote.title);
+        if (updatedNote.content !== undefined) setContent(updatedNote.content);
+      }
+      isLocalChangeRef.current = false;
+    }, []),
+  });
 
   useEffect(() => {
     if (note) {
@@ -37,7 +56,34 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
     }
   }, [note]);
 
+  // Debounced save for realtime sync
+  const debouncedSave = useCallback(
+    (id: string, updates: Partial<Note>) => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        isLocalChangeRef.current = true;
+        supabase.from("notes").update(updates).eq("id", id).then();
+      }, 500);
+    },
+    []
+  );
+
+  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newTitle = e.target.value;
+    setTitle(newTitle);
+    trackTyping(true);
+    if (note) debouncedSave(note.id, { title: newTitle, content });
+  };
+
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newContent = e.target.value;
+    setContent(newContent);
+    trackTyping(true);
+    if (note) debouncedSave(note.id, { title, content: newContent });
+  };
+
   const handleClose = () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
     if (note && (title !== note.title || content !== note.content)) {
       onUpdate(note.id, { title, content });
     }
@@ -49,26 +95,67 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
 
   const isOwner = note.user_id === user?.id;
   const colorClass = note.color === "default" ? "bg-card" : `bg-note-${note.color}`;
+  const typingUsers = presenceUsers.filter((u) => u.isTyping);
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={cn("sm:max-w-lg", colorClass)}>
         <DialogHeader>
-          <DialogTitle className="sr-only">Edit note</DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="sr-only">Edit note</DialogTitle>
+            {/* Presence avatars */}
+            {presenceUsers.length > 0 && (
+              <div className="flex items-center gap-1">
+                {presenceUsers.map((pu) => (
+                  <Tooltip key={pu.userId}>
+                    <TooltipTrigger asChild>
+                      <div className="relative">
+                        <Avatar className="h-7 w-7 ring-2" style={{ ringColor: pu.color }}>
+                          <AvatarFallback
+                            className="text-[10px] font-semibold"
+                            style={{ backgroundColor: pu.color, color: "white" }}
+                          >
+                            {pu.displayName[0]?.toUpperCase()}
+                          </AvatarFallback>
+                        </Avatar>
+                        {pu.isTyping && (
+                          <span
+                            className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card animate-pulse"
+                            style={{ backgroundColor: pu.color }}
+                          />
+                        )}
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      <p className="text-xs">{pu.displayName}{pu.isTyping ? " (typing...)" : ""}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
+              </div>
+            )}
+          </div>
         </DialogHeader>
         <div className="space-y-3">
           <Input
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={handleTitleChange}
             placeholder="Title"
             className="border-0 bg-transparent px-0 text-base font-medium focus-visible:ring-0"
           />
           <Textarea
             value={content}
-            onChange={(e) => setContent(e.target.value)}
+            onChange={handleContentChange}
             placeholder="Note content..."
             className="border-0 bg-transparent px-0 min-h-[200px] resize-none focus-visible:ring-0"
           />
+
+          {/* Typing indicator */}
+          {typingUsers.length > 0 && (
+            <p className="text-xs text-muted-foreground animate-pulse">
+              {typingUsers.map((u) => u.displayName).join(", ")}{" "}
+              {typingUsers.length === 1 ? "is" : "are"} typing...
+            </p>
+          )}
 
           {/* Analyze Expenses Button */}
           {content.trim() && (
@@ -78,7 +165,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
               className="gap-2 w-full"
               onClick={() => {
                 if (note && onAnalyzeExpenses) {
-                  // Save any pending edits first
                   if (title !== note.title || content !== note.content) {
                     onUpdate(note.id, { title, content });
                   }
