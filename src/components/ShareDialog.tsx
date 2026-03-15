@@ -1,4 +1,4 @@
-import { useState, useEffect, forwardRef } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -33,7 +33,7 @@ interface ShareDialogProps {
   onGetCollaborators: (noteId: string) => Promise<Collaborator[]>;
 }
 
-const ShareDialog = forwardRef<HTMLDivElement, ShareDialogProps>(({
+const ShareDialog = ({
   note,
   open,
   onOpenChange,
@@ -43,7 +43,7 @@ const ShareDialog = forwardRef<HTMLDivElement, ShareDialogProps>(({
   onRemoveCollaborator,
   onUpdatePermission,
   onGetCollaborators,
-}, _ref) => {
+}: ShareDialogProps) => {
   const { user } = useAuth();
   const [email, setEmail] = useState("");
   const [permission, setPermission] = useState<"editor" | "viewer">("viewer");
@@ -261,7 +261,6 @@ const ShareDialog = forwardRef<HTMLDivElement, ShareDialogProps>(({
       </DialogContent>
     </Dialog>
   );
-});
-ShareDialog.displayName = "ShareDialog";
+};
 
 export default ShareDialog;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo, memo, forwardRef } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -38,7 +38,7 @@ interface Participant {
   displayName: string;
 }
 
-const NoteEditorDialog = memo(forwardRef<HTMLDivElement, NoteEditorDialogProps>(({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators }, _ref) => {
+const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators }: NoteEditorDialogProps) => {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -422,7 +422,6 @@ const NoteEditorDialog = memo(forwardRef<HTMLDivElement, NoteEditorDialogProps>(
     />
     </>
   );
-}));
-NoteEditorDialog.displayName = "NoteEditorDialog";
+};
 
 export default NoteEditorDialog;
