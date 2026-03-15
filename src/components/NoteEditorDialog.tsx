@@ -337,7 +337,7 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
           </div>
         </div>
 
-        <div className="flex items-center gap-1 p-4 pt-2 border-t border-border/40 shrink-0">
+        <div className="flex items-center gap-1 p-4 pt-2 border-t border-white/10 shrink-0 relative z-10">
           <Button
             variant="ghost"
             size="icon"
