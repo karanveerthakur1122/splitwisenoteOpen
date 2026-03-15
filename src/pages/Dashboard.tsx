@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNotes, type Note } from "@/hooks/useNotes";
 import Header from "@/components/Header";
@@ -9,6 +9,7 @@ import ShareDialog from "@/components/ShareDialog";
 import ExpenseResultsDialog from "@/components/ExpenseResultsDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { computeSettlements, type Transaction, type Settlement } from "@/lib/settlements";
+import { useRealtimeNotesList } from "@/hooks/useRealtimeNote";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -17,7 +18,11 @@ const Dashboard = () => {
     createNote, updateNote, deleteNote,
     generateShareToken, removeShareToken,
     addCollaborator, removeCollaborator, updateCollaboratorPermission, getCollaborators,
+    refetch,
   } = useNotes();
+
+  // Subscribe to realtime changes on all notes
+  useRealtimeNotesList(useCallback(() => { refetch(); }, [refetch]));
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [sharingNote, setSharingNote] = useState<Note | null>(null);
 
