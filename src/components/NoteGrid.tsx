@@ -1,4 +1,4 @@
-import { memo, useCallback } from "react";
+import { memo, useState, useEffect } from "react";
 import type { Note } from "@/hooks/useNotes";
 import type { Expense } from "@/stores/expenseStore";
 import NoteCard from "./NoteCard";
@@ -16,7 +16,31 @@ interface NoteGridProps {
   profileMap?: Record<string, string>;
 }
 
+const BATCH_SIZE = 20;
+
+/** Progressively renders notes in batches to avoid blocking the main thread */
+function useProgressiveRender<T>(items: T[], batchSize = BATCH_SIZE) {
+  const [visibleCount, setVisibleCount] = useState(batchSize);
+
+  useEffect(() => {
+    setVisibleCount(batchSize);
+  }, [items.length, batchSize]);
+
+  useEffect(() => {
+    if (visibleCount >= items.length) return;
+    const raf = requestAnimationFrame(() => {
+      setVisibleCount((prev) => Math.min(prev + batchSize, items.length));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [visibleCount, items.length, batchSize]);
+
+  return items.slice(0, visibleCount);
+}
+
 const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onClickNote, onShare, loading, expensesByNote = {}, profileMap = {} }: NoteGridProps) => {
+  const visibleOther = useProgressiveRender(otherNotes);
+  const visibleShared = useProgressiveRender(sharedNotes);
+
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -67,13 +91,19 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
           {pinnedNotes.length > 0 && (
             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3 px-1">Others</p>
           )}
-          {renderGrid(otherNotes)}
+          {renderGrid(visibleOther)}
+          {visibleOther.length < otherNotes.length && (
+            <p className="text-center text-xs text-muted-foreground py-2 animate-pulse">Loading more notes...</p>
+          )}
         </div>
       )}
       {sharedNotes.length > 0 && (
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-3 px-1">Shared with me</p>
-          {renderGrid(sharedNotes)}
+          {renderGrid(visibleShared)}
+          {visibleShared.length < sharedNotes.length && (
+            <p className="text-center text-xs text-muted-foreground py-2 animate-pulse">Loading more notes...</p>
+          )}
         </div>
       )}
     </div>
