@@ -102,11 +102,12 @@ export const useNotes = (showArchived = false) => {
       return null;
     }
     const newNote = data as Note;
-    setNotes((prev) => [newNote, ...prev]);
-    // Cache
+    // Don't optimistically add — the realtime subscription will trigger refetch
+    // Cache for offline
     try {
       await db.notes.put({ ...newNote, _localVersion: 0, _synced: true } as LocalNote);
     } catch {}
+    await fetchNotes();
     return newNote;
   };
 
