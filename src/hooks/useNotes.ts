@@ -38,6 +38,7 @@ export const useNotes = (showArchived = false) => {
   const { user } = useAuth();
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isCreating, setIsCreating] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Load from IndexedDB first, then sync from server
