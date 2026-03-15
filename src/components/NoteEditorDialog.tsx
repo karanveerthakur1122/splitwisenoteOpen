@@ -20,6 +20,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import ExpenseBlock from "./ExpenseBlock";
 import ExpenseSummary from "./ExpenseSummary";
+import ExpenseDetailSheet from "./ExpenseDetailSheet";
 import type { Collaborator } from "@/hooks/useNotes";
 
 interface NoteEditorDialogProps {
@@ -44,6 +45,7 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
   const [showColors, setShowColors] = useState(false);
   const [showExpenses, setShowExpenses] = useState(false);
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [editingExpense, setEditingExpense] = useState<import("@/stores/expenseStore").Expense | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   const isLocalChangeRef = useRef(false);
 
@@ -93,8 +95,17 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
   // Stable callbacks bound to noteId
   const handleAddExpense = useCallback(async () => {
     if (!user || !noteId) return;
-    await addExpense(noteId, user.id);
+    const expenseId = await addExpense(noteId, user.id);
     setShowExpenses(true);
+    // Open the new expense in detail sheet
+    if (expenseId) {
+      // We need to wait for the store to update, then find it
+      setTimeout(() => {
+        const latest = useExpenseStore.getState().expenses[noteId];
+        const newExp = latest?.find((e) => e.id === expenseId);
+        if (newExp) setEditingExpense(newExp);
+      }, 100);
+    }
   }, [user, noteId, addExpense]);
 
   const handleDeleteExpense = useCallback((expenseId: string) => {
@@ -239,6 +250,7 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
   const typingUsers = presenceUsers.filter((u) => u.isTyping);
 
   return (
+    <>
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className={cn("sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0", colorClass)}>
         <div className="flex-1 overflow-y-auto p-6 pb-0">
@@ -315,12 +327,7 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
                     key={expense.id}
                     expense={expense}
                     participants={participants}
-                    onUpdatePayer={handleUpdatePayer}
-                    onAddItem={handleAddItem}
-                    onUpdateItem={handleUpdateItem}
-                    onDeleteItem={handleDeleteItem}
-                    onSetParticipants={handleSetParticipants}
-                    onDeleteExpense={handleDeleteExpense}
+                    onClick={() => setEditingExpense(expense)}
                   />
                 ))}
 
@@ -400,6 +407,20 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
         </div>
       </DialogContent>
     </Dialog>
+
+    <ExpenseDetailSheet
+      expense={editingExpense ? expenses.find((e) => e.id === editingExpense.id) || editingExpense : null}
+      open={!!editingExpense}
+      onOpenChange={(open) => { if (!open) setEditingExpense(null); }}
+      participants={participants}
+      onUpdatePayer={handleUpdatePayer}
+      onAddItem={handleAddItem}
+      onUpdateItem={handleUpdateItem}
+      onDeleteItem={handleDeleteItem}
+      onSetParticipants={handleSetParticipants}
+      onDeleteExpense={handleDeleteExpense}
+    />
+    </>
   );
 });
 NoteEditorDialog.displayName = "NoteEditorDialog";
