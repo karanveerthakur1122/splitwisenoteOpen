@@ -150,6 +150,19 @@ const ExpenseBlock = memo(({
 }: ExpenseBlockProps) => {
   const [newItemName, setNewItemName] = useState("");
   const [newItemPrice, setNewItemPrice] = useState("");
+  const allIds = participants.map((p) => p.userId);
+  const [newItemParticipants, setNewItemParticipants] = useState<string[]>(allIds);
+
+  // Keep in sync when participants list changes
+  useEffect(() => {
+    setNewItemParticipants(allIds);
+  }, [participants.length]);
+
+  const toggleNewParticipant = useCallback((userId: string) => {
+    setNewItemParticipants((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+    );
+  }, []);
 
   const handleAddItem = useCallback(async () => {
     const name = newItemName.trim();
@@ -157,11 +170,14 @@ const ExpenseBlock = memo(({
     if (!name || isNaN(price) || price <= 0) return;
     const itemId = await onAddItem(expense.id, name, price);
     if (itemId) {
-      onSetParticipants(itemId, participants.map((p) => p.userId));
+      // If none selected, default to all
+      const finalParticipants = newItemParticipants.length > 0 ? newItemParticipants : allIds;
+      onSetParticipants(itemId, finalParticipants);
       setNewItemName("");
       setNewItemPrice("");
+      setNewItemParticipants(allIds);
     }
-  }, [newItemName, newItemPrice, expense.id, onAddItem, onSetParticipants, participants]);
+  }, [newItemName, newItemPrice, expense.id, onAddItem, onSetParticipants, newItemParticipants, allIds]);
 
   return (
     <div className="rounded-lg border bg-card p-4 space-y-3">
@@ -199,26 +215,49 @@ const ExpenseBlock = memo(({
         ))}
       </div>
 
-      <div className="flex items-center gap-2">
-        <Input
-          value={newItemName}
-          onChange={(e) => setNewItemName(e.target.value)}
-          placeholder="Item name"
-          className="h-8 text-sm flex-1"
-          onKeyDown={(e) => e.key === "Enter" && handleAddItem()}
-        />
-        <Input
-          type="number"
-          value={newItemPrice}
-          onChange={(e) => setNewItemPrice(e.target.value)}
-          placeholder="Price"
-          className="h-8 text-sm w-24"
-          onKeyDown={(e) => e.key === "Enter" && handleAddItem()}
-        />
-        <Button variant="outline" size="sm" className="h-8 gap-1" onClick={handleAddItem}>
-          <Plus className="h-3 w-3" />
-          Add
-        </Button>
+      <div className="space-y-2 p-2 rounded-md border border-dashed border-border/60">
+        <div className="flex items-center gap-2">
+          <Input
+            value={newItemName}
+            onChange={(e) => setNewItemName(e.target.value)}
+            placeholder="Item name"
+            className="h-8 text-sm flex-1"
+            onKeyDown={(e) => e.key === "Enter" && handleAddItem()}
+          />
+          <Input
+            type="number"
+            value={newItemPrice}
+            onChange={(e) => setNewItemPrice(e.target.value)}
+            placeholder="Price"
+            className="h-8 text-sm w-24"
+            onKeyDown={(e) => e.key === "Enter" && handleAddItem()}
+          />
+          <Button variant="outline" size="sm" className="h-8 gap-1" onClick={handleAddItem}>
+            <Plus className="h-3 w-3" />
+            Add
+          </Button>
+        </div>
+        {participants.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-xs text-muted-foreground font-medium mr-0.5">Between:</span>
+            {participants.map((p) => {
+              const selected = newItemParticipants.includes(p.userId);
+              return (
+                <button
+                  key={p.userId}
+                  onClick={() => toggleNewParticipant(p.userId)}
+                  className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
+                    selected
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-background text-muted-foreground border-border hover:border-primary/50"
+                  }`}
+                >
+                  {p.displayName}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
