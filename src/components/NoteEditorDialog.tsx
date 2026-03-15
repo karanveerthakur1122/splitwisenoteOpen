@@ -95,8 +95,17 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
   // Stable callbacks bound to noteId
   const handleAddExpense = useCallback(async () => {
     if (!user || !noteId) return;
-    await addExpense(noteId, user.id);
+    const expenseId = await addExpense(noteId, user.id);
     setShowExpenses(true);
+    // Open the new expense in detail sheet
+    if (expenseId) {
+      // We need to wait for the store to update, then find it
+      setTimeout(() => {
+        const latest = useExpenseStore.getState().expenses[noteId];
+        const newExp = latest?.find((e) => e.id === expenseId);
+        if (newExp) setEditingExpense(newExp);
+      }, 100);
+    }
   }, [user, noteId, addExpense]);
 
   const handleDeleteExpense = useCallback((expenseId: string) => {
