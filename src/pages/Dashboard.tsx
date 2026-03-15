@@ -6,6 +6,9 @@ import CreateNote from "@/components/CreateNote";
 import NoteGrid from "@/components/NoteGrid";
 import NoteEditorDialog from "@/components/NoteEditorDialog";
 import ShareDialog from "@/components/ShareDialog";
+import ExpenseResultsDialog from "@/components/ExpenseResultsDialog";
+import { supabase } from "@/integrations/supabase/client";
+import { computeSettlements, type Transaction, type Settlement } from "@/lib/settlements";
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -17,6 +20,38 @@ const Dashboard = () => {
   } = useNotes();
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [sharingNote, setSharingNote] = useState<Note | null>(null);
+
+  // Expense analysis state
+  const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [expenseLoading, setExpenseLoading] = useState(false);
+  const [expenseError, setExpenseError] = useState<string | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [settlements, setSettlements] = useState<Settlement[]>([]);
+
+  const handleAnalyzeExpenses = async (note: Note) => {
+    setExpenseDialogOpen(true);
+    setExpenseLoading(true);
+    setExpenseError(null);
+    setTransactions([]);
+    setSettlements([]);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("parse-expenses", {
+        body: { noteContent: note.content },
+      });
+
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+
+      const txns: Transaction[] = data?.transactions || [];
+      setTransactions(txns);
+      setSettlements(computeSettlements(txns));
+    } catch (err: any) {
+      setExpenseError(err.message || "Failed to analyze expenses");
+    } finally {
+      setExpenseLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -44,6 +79,7 @@ const Dashboard = () => {
           setEditingNote(null);
           setSharingNote(note);
         }}
+        onAnalyzeExpenses={handleAnalyzeExpenses}
       />
       <ShareDialog
         note={sharingNote}
@@ -55,6 +91,14 @@ const Dashboard = () => {
         onRemoveCollaborator={removeCollaborator}
         onUpdatePermission={updateCollaboratorPermission}
         onGetCollaborators={getCollaborators}
+      />
+      <ExpenseResultsDialog
+        open={expenseDialogOpen}
+        onOpenChange={setExpenseDialogOpen}
+        transactions={transactions}
+        settlements={settlements}
+        loading={expenseLoading}
+        error={expenseError}
       />
     </div>
   );

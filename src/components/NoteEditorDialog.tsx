@@ -8,7 +8,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Pin, Palette, Trash2, UserPlus } from "lucide-react";
+import { Pin, Palette, Trash2, UserPlus, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
 import NoteColorPicker from "./NoteColorPicker";
@@ -21,9 +21,10 @@ interface NoteEditorDialogProps {
   onUpdate: (id: string, updates: Partial<Note>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onShare?: (note: Note) => void;
+  onAnalyzeExpenses?: (note: Note) => void;
 }
 
-const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare }: NoteEditorDialogProps) => {
+const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare, onAnalyzeExpenses }: NoteEditorDialogProps) => {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -68,6 +69,28 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
             placeholder="Note content..."
             className="border-0 bg-transparent px-0 min-h-[200px] resize-none focus-visible:ring-0"
           />
+
+          {/* Analyze Expenses Button */}
+          {content.trim() && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2 w-full"
+              onClick={() => {
+                if (note && onAnalyzeExpenses) {
+                  // Save any pending edits first
+                  if (title !== note.title || content !== note.content) {
+                    onUpdate(note.id, { title, content });
+                  }
+                  onAnalyzeExpenses({ ...note, title, content });
+                }
+              }}
+            >
+              <Receipt className="h-4 w-4" />
+              Analyze Expenses
+            </Button>
+          )}
+
           <div className="flex items-center gap-1 pt-2">
             <Button
               variant="ghost"
