@@ -45,8 +45,23 @@ const Dashboard = () => {
         body: { noteContent: note.content },
       });
 
-      if (error) throw new Error(error.message);
-      if (data?.error) throw new Error(data.error);
+      if (error) {
+        // Check if error contains credit/rate limit info
+        const errMsg = typeof error === 'object' && 'message' in error ? error.message : String(error);
+        if (errMsg.includes("402") || errMsg.includes("credits")) {
+          throw new Error("AI credits exhausted. Please add credits in Settings → Workspace → Usage.");
+        }
+        if (errMsg.includes("429") || errMsg.includes("rate limit")) {
+          throw new Error("Rate limit exceeded. Please try again in a moment.");
+        }
+        throw new Error(errMsg);
+      }
+      if (data?.error) {
+        if (data.error.includes("credits")) {
+          throw new Error("AI credits exhausted. Please add credits in Settings → Workspace → Usage.");
+        }
+        throw new Error(data.error);
+      }
 
       const txns: Transaction[] = data?.transactions || [];
       setTransactions(txns);
