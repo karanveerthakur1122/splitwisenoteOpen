@@ -2,6 +2,7 @@ import { memo, useState, useEffect } from "react";
 import type { Note } from "@/hooks/useNotes";
 import type { Expense } from "@/stores/expenseStore";
 import NoteCard from "./NoteCard";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface NoteGridProps {
   pinnedNotes: Note[];
@@ -12,6 +13,7 @@ interface NoteGridProps {
   onClickNote: (note: Note) => void;
   onShare?: (note: Note) => void;
   loading: boolean;
+  isCreating?: boolean;
   expensesByNote?: Record<string, Expense[]>;
   profileMap?: Record<string, string>;
 }
