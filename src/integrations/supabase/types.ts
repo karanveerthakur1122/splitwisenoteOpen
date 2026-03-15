@@ -14,6 +14,135 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_providers: {
+        Row: {
+          base_url: string
+          id: string
+          is_default: boolean
+          name: string
+          provider_key: string
+        }
+        Insert: {
+          base_url: string
+          id?: string
+          is_default?: boolean
+          name: string
+          provider_key: string
+        }
+        Update: {
+          base_url?: string
+          id?: string
+          is_default?: boolean
+          name?: string
+          provider_key?: string
+        }
+        Relationships: []
+      }
+      ai_usage_logs: {
+        Row: {
+          created_at: string
+          id: string
+          model: string
+          provider_id: string
+          request_type: string
+          tokens_used: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          model: string
+          provider_id: string
+          request_type?: string
+          tokens_used?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          model?: string
+          provider_id?: string
+          request_type?: string
+          tokens_used?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_logs_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "ai_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_user_keys: {
+        Row: {
+          api_key_encrypted: string
+          created_at: string
+          id: string
+          is_active: boolean
+          provider_id: string
+          user_id: string
+        }
+        Insert: {
+          api_key_encrypted: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          provider_id: string
+          user_id: string
+        }
+        Update: {
+          api_key_encrypted?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          provider_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_user_keys_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "ai_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_user_models: {
+        Row: {
+          id: string
+          is_default: boolean
+          model_name: string
+          provider_id: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          is_default?: boolean
+          model_name: string
+          provider_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          is_default?: boolean
+          model_name?: string
+          provider_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_user_models_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "ai_providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       note_collaborators: {
         Row: {
           created_at: string
