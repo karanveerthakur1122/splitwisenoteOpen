@@ -33,7 +33,7 @@ interface ShareDialogProps {
   onGetCollaborators: (noteId: string) => Promise<Collaborator[]>;
 }
 
-const ShareDialog = ({
+const ShareDialog = forwardRef<HTMLDivElement, ShareDialogProps>(({
   note,
   open,
   onOpenChange,
@@ -43,7 +43,7 @@ const ShareDialog = ({
   onRemoveCollaborator,
   onUpdatePermission,
   onGetCollaborators,
-}: ShareDialogProps) => {
+}, _ref) => {
   const { user } = useAuth();
   const [email, setEmail] = useState("");
   const [permission, setPermission] = useState<"editor" | "viewer">("viewer");
