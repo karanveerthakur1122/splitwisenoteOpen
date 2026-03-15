@@ -1,4 +1,4 @@
-const CACHE_NAME = "expense-notes-v1";
+const CACHE_NAME = "expense-notes-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -20,13 +20,13 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== "api-cache").map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
 
-// Fetch: Cache-first for app shell, stale-while-revalidate for API
+// Fetch handler
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
@@ -34,21 +34,25 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (url.pathname.startsWith("/~oauth")) return;
 
-  // Supabase API: stale-while-revalidate
+  // Supabase API: network-first with cache fallback
   if (url.hostname.includes("supabase.co")) {
     event.respondWith(
-      caches.open("api-cache").then(async (cache) => {
-        const cached = await cache.match(event.request);
-        const fetchPromise = fetch(event.request)
-          .then((response) => {
-            if (response.ok) {
-              cache.put(event.request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || fetchPromise;
-      })
+      fetch(event.request)
+        .then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open("api-cache").then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => {
+          return caches.open("api-cache").then((cache) => cache.match(event.request)).then((cached) => {
+            return cached || new Response(JSON.stringify([]), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
+          });
+        })
     );
     return;
   }
@@ -58,16 +62,14 @@ self.addEventListener("fetch", (event) => {
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((response) => {
-        // Cache JS/CSS/HTML assets
         if (response.ok && (url.pathname.endsWith(".js") || url.pathname.endsWith(".css") || url.pathname.endsWith(".html") || url.pathname === "/")) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
       }).catch(() => {
-        // Fallback to index.html for navigation requests
         if (event.request.mode === "navigate") {
-          return caches.match("/index.html");
+          return caches.match("/index.html").then((r) => r || new Response("Offline", { status: 503 }));
         }
         return new Response("Offline", { status: 503 });
       });
