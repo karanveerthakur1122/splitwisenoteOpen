@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, memo } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo, memo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -62,7 +62,9 @@ const NoteEditorDialog = memo(({ note, open, onOpenChange, onUpdate, onDelete, o
 
   // Zustand store
   const fetchExpenses = useExpenseStore((s) => s.fetchExpenses);
-  const expenses = useExpenseStore((s) => (noteId ? s.expenses[noteId] || [] : []));
+  const EMPTY: import("@/stores/expenseStore").Expense[] = useMemo(() => [], []);
+  const storeExpenses = useExpenseStore((s) => noteId ? s.expenses[noteId] : undefined);
+  const expenses = storeExpenses || EMPTY;
   const addExpense = useExpenseStore((s) => s.addExpense);
   const deleteExpense = useExpenseStore((s) => s.deleteExpense);
   const updateExpensePayer = useExpenseStore((s) => s.updateExpensePayer);
