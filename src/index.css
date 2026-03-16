@@ -316,13 +316,21 @@
     z-index: 9999;
   }
 
-  /* Card hover lift */
+  /* Card hover lift — enhanced with stronger spring feel */
   .glass-card-hover:hover {
     transform: translateY(-4px) scale(1.01);
     background: var(--glass-bg-hover);
     box-shadow:
       0 16px 40px rgba(0, 0, 0, 0.35),
       inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  /* Touch target enhancement for gesture areas */
+  .gesture-touch-target {
+    min-height: 48px;
+    min-width: 48px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 }
 
