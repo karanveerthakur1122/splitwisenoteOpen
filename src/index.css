@@ -133,14 +133,17 @@
   body {
     @apply text-foreground;
     font-family: var(--font-body);
-    /* Dynamic gradient background */
+    --parallax-x: 0px;
+    --parallax-y: 0px;
+    /* Dynamic gradient background with parallax */
     background:
-      radial-gradient(ellipse at 15% 20%, hsl(250 60% 25% / 0.5), transparent 50%),
-      radial-gradient(ellipse at 85% 60%, hsl(190 70% 20% / 0.4), transparent 50%),
-      radial-gradient(ellipse at 50% 90%, hsl(330 50% 20% / 0.3), transparent 50%),
+      radial-gradient(ellipse at calc(15% + var(--parallax-x)) calc(20% + var(--parallax-y)), hsl(250 60% 25% / 0.5), transparent 50%),
+      radial-gradient(ellipse at calc(85% + var(--parallax-x)) calc(60% + var(--parallax-y)), hsl(190 70% 20% / 0.4), transparent 50%),
+      radial-gradient(ellipse at calc(50% + var(--parallax-x)) calc(90% + var(--parallax-y)), hsl(330 50% 20% / 0.3), transparent 50%),
       hsl(var(--background));
     background-attachment: fixed;
     min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -256,7 +259,7 @@
     z-index: 1;
   }
 
-  /* Glass button */
+  /* Glass button — enhanced with gesture-ready transforms */
   .glass-button {
     position: relative;
     backdrop-filter: blur(20px);
@@ -269,6 +272,8 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.35);
     transition: transform 120ms cubic-bezier(.2,.8,.2,1), background 150ms ease, box-shadow 150ms ease;
     will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   .glass-button:hover {
@@ -280,7 +285,10 @@
   }
 
   .glass-button:active {
-    transform: scale(0.98);
+    transform: scale(0.96);
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
 
   /* Glass input */
@@ -311,13 +319,37 @@
     z-index: 9999;
   }
 
-  /* Card hover lift */
+  /* Card hover lift — enhanced with stronger spring feel */
   .glass-card-hover:hover {
     transform: translateY(-4px) scale(1.01);
     background: var(--glass-bg-hover);
     box-shadow:
       0 16px 40px rgba(0, 0, 0, 0.35),
       inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  /* Touch target enhancement for gesture areas */
+  .gesture-touch-target {
+    min-height: 48px;
+    min-width: 48px;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}
+
+/* ==================== REDUCED MOTION ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-surface,
+  .glass-button,
+  .glass-card-hover:hover {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+
+  body {
+    --parallax-x: 0px !important;
+    --parallax-y: 0px !important;
   }
 }
 

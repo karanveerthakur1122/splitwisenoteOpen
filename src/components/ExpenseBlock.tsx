@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Receipt } from "lucide-react";
 import type { Expense } from "@/stores/expenseStore";
+import SwipeableRow from "./SwipeableRow";
 
 interface Participant {
   userId: string;
@@ -11,14 +12,15 @@ interface ExpenseBlockProps {
   expense: Expense;
   participants: Participant[];
   onClick: () => void;
+  onDelete?: (expenseId: string) => void;
 }
 
-const ExpenseBlock = memo(({ expense, participants, onClick }: ExpenseBlockProps) => {
+const ExpenseBlock = memo(({ expense, participants, onClick, onDelete }: ExpenseBlockProps) => {
   const total = expense.items.reduce((sum, item) => sum + item.price, 0);
   const payerName = participants.find((p) => p.userId === expense.payer_id)?.displayName || "Unknown";
   const itemCount = expense.items.length;
 
-  return (
+  const content = (
     <button
       onClick={onClick}
       className="w-full text-left rounded-xl border bg-card hover:bg-accent/50 p-3.5 flex items-center gap-3 transition-colors group"
@@ -41,6 +43,16 @@ const ExpenseBlock = memo(({ expense, participants, onClick }: ExpenseBlockProps
       </div>
     </button>
   );
+
+  if (onDelete) {
+    return (
+      <SwipeableRow onSwipeAction={() => onDelete(expense.id)}>
+        {content}
+      </SwipeableRow>
+    );
+  }
+
+  return content;
 });
 ExpenseBlock.displayName = "ExpenseBlock";
 
