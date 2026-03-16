@@ -40,7 +40,7 @@ function useProgressiveRender<T>(items: T[], batchSize = BATCH_SIZE) {
 }
 
 const NoteSkeletonCard = () => (
-  <div className="glass-elevated rounded-xl p-4 space-y-3 animate-in fade-in duration-300">
+  <div className="glass-elevated rounded-xl p-4 space-y-3 animate-enter">
     <Skeleton className="h-5 w-3/4" />
     <Skeleton className="h-3 w-full" />
     <Skeleton className="h-3 w-5/6" />
