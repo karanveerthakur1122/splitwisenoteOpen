@@ -133,14 +133,17 @@
   body {
     @apply text-foreground;
     font-family: var(--font-body);
-    /* Dynamic gradient background */
+    --parallax-x: 0px;
+    --parallax-y: 0px;
+    /* Dynamic gradient background with parallax */
     background:
-      radial-gradient(ellipse at 15% 20%, hsl(250 60% 25% / 0.5), transparent 50%),
-      radial-gradient(ellipse at 85% 60%, hsl(190 70% 20% / 0.4), transparent 50%),
-      radial-gradient(ellipse at 50% 90%, hsl(330 50% 20% / 0.3), transparent 50%),
+      radial-gradient(ellipse at calc(15% + var(--parallax-x)) calc(20% + var(--parallax-y)), hsl(250 60% 25% / 0.5), transparent 50%),
+      radial-gradient(ellipse at calc(85% + var(--parallax-x)) calc(60% + var(--parallax-y)), hsl(190 70% 20% / 0.4), transparent 50%),
+      radial-gradient(ellipse at calc(50% + var(--parallax-x)) calc(90% + var(--parallax-y)), hsl(330 50% 20% / 0.3), transparent 50%),
       hsl(var(--background));
     background-attachment: fixed;
     min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1, h2, h3, h4, h5, h6 {

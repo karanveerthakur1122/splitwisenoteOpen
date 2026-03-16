@@ -15,6 +15,7 @@ const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
 const ShareDialog = lazy(() => import("@/components/ShareDialog"));
 
 const Dashboard = () => {
+  useParallaxBackground();
   const { user } = useAuth();
   const {
     pinnedNotes, otherNotes, sharedWithMe, loading, isCreating, searchQuery, setSearchQuery,
