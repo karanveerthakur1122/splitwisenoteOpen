@@ -73,8 +73,12 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
 
   const renderGrid = (notes: Note[]) => (
     <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-4 space-y-4">
-      {notes.map((note) => (
-        <div key={note.id} className="break-inside-avoid animate-scale-in">
+      {notes.map((note, index) => (
+        <div
+          key={note.id}
+          className="break-inside-avoid animate-scale-in"
+          style={{ animationDelay: `${index * 50}ms`, animationFillMode: "backwards" }}
+        >
           <NoteCard
             note={note}
             onUpdate={onUpdate}
