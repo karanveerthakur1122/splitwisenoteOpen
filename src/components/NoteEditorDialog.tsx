@@ -328,6 +328,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
                     expense={expense}
                     participants={participants}
                     onClick={() => setEditingExpense(expense)}
+                    onDelete={handleDeleteExpense}
                   />
                 ))}
 
