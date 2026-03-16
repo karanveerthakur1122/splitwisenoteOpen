@@ -9,6 +9,7 @@ import { useRealtimeNotesList } from "@/hooks/useRealtimeNote";
 import { useAllExpenses } from "@/hooks/useAllExpenses";
 import { supabase } from "@/integrations/supabase/client";
 import InstallBanner from "@/components/InstallBanner";
+import { useParallaxBackground } from "@/hooks/useParallaxBackground";
 
 const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
 const ShareDialog = lazy(() => import("@/components/ShareDialog"));
