@@ -337,6 +337,22 @@
   }
 }
 
+/* ==================== REDUCED MOTION ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-surface,
+  .glass-button,
+  .glass-card-hover:hover {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+
+  body {
+    --parallax-x: 0px !important;
+    --parallax-y: 0px !important;
+  }
+}
+
 /* ==================== RESPONSIVE GLASS ==================== */
 
 @media (max-width: 768px) {
