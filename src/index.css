@@ -256,7 +256,7 @@
     z-index: 1;
   }
 
-  /* Glass button */
+  /* Glass button — enhanced with gesture-ready transforms */
   .glass-button {
     position: relative;
     backdrop-filter: blur(20px);
@@ -269,6 +269,8 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.35);
     transition: transform 120ms cubic-bezier(.2,.8,.2,1), background 150ms ease, box-shadow 150ms ease;
     will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   .glass-button:hover {
@@ -280,7 +282,10 @@
   }
 
   .glass-button:active {
-    transform: scale(0.98);
+    transform: scale(0.96);
+    box-shadow:
+      0 2px 8px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
 
   /* Glass input */
