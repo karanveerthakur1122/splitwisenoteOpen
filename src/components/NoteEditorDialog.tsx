@@ -288,14 +288,13 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
             willChange: "transform, opacity",
           }}
           drag={reducedMotion ? false : "y"}
-          dragConstraints={{ top: 0, bottom: 0 }}
-          dragElastic={{ top: 0.05, bottom: 0.4 }}
+          dragConstraints={{ top: 0 }}
+          dragElastic={{ top: 0.02, bottom: 0.35 }}
           onDragEnd={handleDragEnd}
-          dragSnapToOrigin={false}
         >
-          {/* Drag handle indicator */}
-          <div className="flex justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing">
-            <div className="w-10 h-1 rounded-full bg-foreground/20" />
+          {/* Drag handle */}
+          <div className="flex justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing touch-none">
+            <div className="w-9 h-1 rounded-full bg-foreground/20" />
           </div>
         <div className="flex-1 overflow-y-auto p-6 pb-0 relative z-10">
           <DialogHeader>
