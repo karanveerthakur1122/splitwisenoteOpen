@@ -232,6 +232,26 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
     setShowExpenses(false);
   };
 
+  const reducedMotion = useReducedMotion();
+  const dragY = useMotionValue(0);
+  const dragOpacity = useTransform(dragY, [0, DISMISS_THRESHOLD * 1.5], [1, 0.3]);
+  const dragScale = useTransform(dragY, [0, DISMISS_THRESHOLD * 1.5], [1, 0.92]);
+
+  const handleDragEnd = useCallback((_: any, info: { offset: { y: number }; velocity: { y: number } }) => {
+    if (info.offset.y > DISMISS_THRESHOLD || info.velocity.y > 500) {
+      animate(dragY, window.innerHeight, {
+        type: "spring",
+        ...SPRING.dismiss,
+        onComplete: () => {
+          handleClose();
+          dragY.set(0);
+        },
+      });
+    } else {
+      animate(dragY, 0, { type: "spring", ...SPRING.dismiss });
+    }
+  }, [handleClose, dragY]);
+
   if (!note) return null;
 
   const isOwner = note.user_id === user?.id;
