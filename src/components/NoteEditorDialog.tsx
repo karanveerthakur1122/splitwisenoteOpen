@@ -444,6 +444,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
           <Button variant="ghost" size="sm" onClick={handleClose}>
             Close
           </Button>
+        </div>
         </motion.div>
       </DialogContent>
     </Dialog>
