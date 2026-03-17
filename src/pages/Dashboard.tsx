@@ -84,13 +84,14 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen glass-noise">
+      <EdgeSwipeDrawer onNavigate={setActiveSection} activeSection={activeSection} />
       <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} />
       <main className="pt-6">
         <CreateNote onCreateNote={createNote} />
         <NoteGrid
-          pinnedNotes={pinnedNotes}
-          otherNotes={otherNotes}
-          sharedNotes={sharedWithMe}
+          pinnedNotes={filteredPinned}
+          otherNotes={filteredOther}
+          sharedNotes={filteredShared}
           onUpdate={updateNote}
           onDelete={deleteNote}
           onClickNote={setEditingNote}
