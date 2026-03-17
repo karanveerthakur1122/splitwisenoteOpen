@@ -234,12 +234,17 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
 
   const reducedMotion = useReducedMotion();
   const dragY = useMotionValue(0);
-  const dragOpacity = useTransform(dragY, [0, DISMISS_THRESHOLD * 1.5], [1, 0.3]);
-  const dragScale = useTransform(dragY, [0, DISMISS_THRESHOLD * 1.5], [1, 0.92]);
+  const dragOpacity = useTransform(dragY, [0, DISMISS_THRESHOLD * 1.5], [1, 0.2]);
+  const dragScale = useTransform(dragY, [0, DISMISS_THRESHOLD * 1.5], [1, 0.9]);
+
+  // Reset drag position when dialog opens
+  useEffect(() => {
+    if (open) dragY.set(0);
+  }, [open, dragY]);
 
   const handleDragEnd = useCallback((_: any, info: { offset: { y: number }; velocity: { y: number } }) => {
-    if (info.offset.y > DISMISS_THRESHOLD || info.velocity.y > 500) {
-      animate(dragY, window.innerHeight, {
+    if (info.offset.y > DISMISS_THRESHOLD || info.velocity.y > 400) {
+      animate(dragY, window.innerHeight * 0.6, {
         type: "spring",
         ...SPRING.dismiss,
         onComplete: () => {
