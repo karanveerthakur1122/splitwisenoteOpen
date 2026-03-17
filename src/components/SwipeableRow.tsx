@@ -23,10 +23,15 @@ const SwipeableRow = memo(({ children, onSwipeAction, actionLabel = "Delete" }: 
   const triggered = useRef(false);
 
   const handleDragEnd = (_: any, info: PanInfo) => {
+    if (triggered.current) return;
     if (info.offset.x < -DRAG_THRESHOLD && onSwipeAction) {
       triggered.current = true;
-      controls.start({ x: -200, opacity: 0, transition: { type: "spring", ...SPRING.swipe } });
-      setTimeout(() => onSwipeAction(), 200);
+      controls.start({
+        x: -200,
+        opacity: 0,
+        transition: { type: "spring", ...SPRING.swipe },
+      });
+      setTimeout(() => onSwipeAction(), 180);
     } else {
       controls.start({ x: 0, transition: { type: "spring", ...SPRING.swipe } });
     }
@@ -38,7 +43,7 @@ const SwipeableRow = memo(({ children, onSwipeAction, actionLabel = "Delete" }: 
     <div className="relative overflow-hidden rounded-xl">
       {/* Action background */}
       <motion.div
-        className="absolute inset-0 flex items-center justify-end pr-5 bg-destructive/20 rounded-xl"
+        className="absolute inset-0 flex items-center justify-end pr-5 bg-destructive/15 rounded-xl"
         style={{ opacity: actionOpacity }}
       >
         <motion.div className="flex items-center gap-2 text-destructive" style={{ scale: actionScale }}>
@@ -49,11 +54,11 @@ const SwipeableRow = memo(({ children, onSwipeAction, actionLabel = "Delete" }: 
 
       {/* Swipeable content */}
       <motion.div
-        style={{ x }}
+        style={{ x, willChange: "transform" }}
         animate={controls}
         drag="x"
         dragConstraints={{ left: -120, right: 0 }}
-        dragElastic={0.15}
+        dragElastic={0.12}
         onDragEnd={handleDragEnd}
         className="relative z-10"
       >
