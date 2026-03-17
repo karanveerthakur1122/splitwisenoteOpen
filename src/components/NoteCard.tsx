@@ -1,4 +1,4 @@
-import { useState, memo } from "react";
+import { useState, memo, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Pin, Trash2, Archive, Palette, ArchiveRestore, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,16 +63,19 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onClick, onShare, expenses = 
   const isShared = !isOwner;
   const tintClass = noteColorTint[note.color] || "";
 
+  const handlePointerEnter = useCallback(() => setHovered(true), []);
+  const handlePointerLeave = useCallback(() => {
+    setHovered(false);
+    setShowColors(false);
+  }, []);
+
   return (
     <GlassCard
-      className={cn(
-        "glass-surface group relative overflow-hidden",
-        tintClass
-      )}
+      className={cn("glass-surface group relative overflow-hidden", tintClass)}
       onClick={() => onClick(note)}
       index={index}
-      enableTilt={true}
-      enableHoverLift={true}
+      enableTilt
+      enableHoverLift
     >
       {isShared && (
         <div className="absolute top-3 right-3 z-10">
@@ -82,7 +85,11 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onClick, onShare, expenses = 
         </div>
       )}
 
-      <div className="relative z-10 p-5 min-h-[100px]">
+      <div
+        className="relative z-10 p-5 min-h-[100px]"
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+      >
         {note.title && (
           <h3 className="font-semibold mb-1.5 text-sm line-clamp-2 text-foreground">{note.title}</h3>
         )}
@@ -106,18 +113,22 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onClick, onShare, expenses = 
         <NoteExpensePreview expenses={expenses} profileMap={profileMap} />
       </div>
 
-      <div
+      {/* Action toolbar — slides up on hover */}
+      <motion.div
         className={cn(
-          "absolute bottom-0 left-0 right-0 flex items-center gap-0.5 px-3 py-2 z-10 transition-all duration-200",
-          "backdrop-blur-sm bg-black/10 rounded-b-[20px]",
-          hovered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
+          "absolute bottom-0 left-0 right-0 flex items-center gap-0.5 px-3 py-2 z-10",
+          "backdrop-blur-md bg-black/20 rounded-b-[20px]"
         )}
-        onClick={(e) => e.stopPropagation()}
-        onPointerEnter={() => setHovered(true)}
-        onPointerLeave={() => {
-          setHovered(false);
-          setShowColors(false);
+        initial={false}
+        animate={{
+          opacity: hovered ? 1 : 0,
+          y: hovered ? 0 : 8,
         }}
+        transition={{ duration: 0.2, ease: [0.25, 0.8, 0.25, 1] }}
+        style={{ pointerEvents: hovered ? "auto" : "none" }}
+        onClick={(e) => e.stopPropagation()}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
       >
         {isOwner && (
           <>
@@ -156,18 +167,7 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onClick, onShare, expenses = 
             </GlassIconButton>
           </>
         )}
-      </div>
-
-      {/* Invisible hover trigger zone */}
-      <div
-        className="absolute inset-0 z-[5]"
-        onPointerEnter={() => setHovered(true)}
-        onPointerLeave={() => {
-          setHovered(false);
-          setShowColors(false);
-        }}
-        style={{ pointerEvents: "none" }}
-      />
+      </motion.div>
     </GlassCard>
   );
 });
