@@ -5,7 +5,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { motion, useMotionValue, useTransform, animate } from "framer-motion";
 import { Input } from "@/components/ui/input";
+import { SPRING, DISMISS_THRESHOLD } from "@/hooks/useGestureSpring";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Pin, Palette, Trash2, UserPlus, Plus, Receipt } from "lucide-react";
