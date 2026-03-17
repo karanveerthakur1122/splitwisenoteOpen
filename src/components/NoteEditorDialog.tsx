@@ -5,7 +5,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { motion, useMotionValue, useTransform, animate } from "framer-motion";
 import { Input } from "@/components/ui/input";
+import { SPRING, DISMISS_THRESHOLD } from "@/hooks/useGestureSpring";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Pin, Palette, Trash2, UserPlus, Plus, Receipt } from "lucide-react";
@@ -229,6 +232,26 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
     setShowExpenses(false);
   };
 
+  const reducedMotion = useReducedMotion();
+  const dragY = useMotionValue(0);
+  const dragOpacity = useTransform(dragY, [0, DISMISS_THRESHOLD * 1.5], [1, 0.3]);
+  const dragScale = useTransform(dragY, [0, DISMISS_THRESHOLD * 1.5], [1, 0.92]);
+
+  const handleDragEnd = useCallback((_: any, info: { offset: { y: number }; velocity: { y: number } }) => {
+    if (info.offset.y > DISMISS_THRESHOLD || info.velocity.y > 500) {
+      animate(dragY, window.innerHeight, {
+        type: "spring",
+        ...SPRING.dismiss,
+        onComplete: () => {
+          handleClose();
+          dragY.set(0);
+        },
+      });
+    } else {
+      animate(dragY, 0, { type: "spring", ...SPRING.dismiss });
+    }
+  }, [handleClose, dragY]);
+
   if (!note) return null;
 
   const isOwner = note.user_id === user?.id;
@@ -248,11 +271,27 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
   };
   const colorClass = noteColorTint[note.color] || "";
   const typingUsers = presenceUsers.filter((u) => u.isTyping);
-
   return (
     <>
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className={cn("sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0", colorClass)}>
+      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className={cn("sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0", colorClass)} asChild>
+        <motion.div
+          style={{
+            y: reducedMotion ? undefined : dragY,
+            opacity: reducedMotion ? undefined : dragOpacity,
+            scale: reducedMotion ? undefined : dragScale,
+            willChange: "transform, opacity",
+          }}
+          drag={reducedMotion ? false : "y"}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0.05, bottom: 0.4 }}
+          onDragEnd={handleDragEnd}
+          dragSnapToOrigin={false}
+        >
+          {/* Drag handle indicator */}
+          <div className="flex justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing">
+            <div className="w-10 h-1 rounded-full bg-foreground/20" />
+          </div>
         <div className="flex-1 overflow-y-auto p-6 pb-0 relative z-10">
           <DialogHeader>
             <div className="flex items-center justify-between">
@@ -406,6 +445,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
             Close
           </Button>
         </div>
+        </motion.div>
       </DialogContent>
     </Dialog>
 
