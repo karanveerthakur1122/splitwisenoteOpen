@@ -10,6 +10,7 @@ import { useAllExpenses } from "@/hooks/useAllExpenses";
 import { supabase } from "@/integrations/supabase/client";
 import InstallBanner from "@/components/InstallBanner";
 import { useParallaxBackground } from "@/hooks/useParallaxBackground";
+import EdgeSwipeDrawer from "@/components/EdgeSwipeDrawer";
 
 const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
 const ShareDialog = lazy(() => import("@/components/ShareDialog"));
@@ -28,6 +29,7 @@ const Dashboard = () => {
   useRealtimeNotesList(useCallback(() => { refetch(); }, [refetch]));
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [sharingNote, setSharingNote] = useState<Note | null>(null);
+  const [activeSection, setActiveSection] = useState("all");
 
   const noteIds = useMemo(() => notes.map((n) => n.id), [notes]);
   const { expensesByNote } = useAllExpenses(noteIds);
@@ -72,15 +74,24 @@ const Dashboard = () => {
     setSharingNote(note);
   }, []);
 
+  // Section-filtered note lists
+  const filteredPinned = activeSection === "all" || activeSection === "pinned" ? pinnedNotes : [];
+  const filteredOther = activeSection === "all" ? otherNotes
+    : activeSection === "archived" ? otherNotes.filter(n => n.is_archived)
+    : activeSection === "pinned" ? [] // pinned already shown above
+    : otherNotes;
+  const filteredShared = activeSection === "all" || activeSection === "shared" ? sharedWithMe : [];
+
   return (
     <div className="min-h-screen glass-noise">
+      <EdgeSwipeDrawer onNavigate={setActiveSection} activeSection={activeSection} />
       <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} />
       <main className="pt-6">
         <CreateNote onCreateNote={createNote} />
         <NoteGrid
-          pinnedNotes={pinnedNotes}
-          otherNotes={otherNotes}
-          sharedNotes={sharedWithMe}
+          pinnedNotes={filteredPinned}
+          otherNotes={filteredOther}
+          sharedNotes={filteredShared}
           onUpdate={updateNote}
           onDelete={deleteNote}
           onClickNote={setEditingNote}
