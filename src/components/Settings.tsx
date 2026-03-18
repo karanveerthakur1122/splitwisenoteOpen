@@ -4,13 +4,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { User, Palette, Save } from "lucide-react";
+import { User, Palette, Save, Lock } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 
 const Settings = () => {
   const { user } = useAuth();
   const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordLoading, setPasswordLoading] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -47,6 +50,34 @@ const Settings = () => {
     }
 
     toast.success("Profile updated successfully");
+  };
+
+  const handleChangePassword = async () => {
+    if (!newPassword || !confirmPassword) {
+      toast.error("Please fill in both password fields");
+      return;
+    }
+    if (newPassword.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+
+    setPasswordLoading(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setPasswordLoading(false);
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    toast.success("Password updated successfully!");
+    setNewPassword("");
+    setConfirmPassword("");
   };
 
   return (
@@ -101,6 +132,54 @@ const Settings = () => {
               </div>
               <p className="text-xs text-muted-foreground">This name is visible to collaborators on shared notes.</p>
             </div>
+          </div>
+        </section>
+
+        {/* Security Section */}
+        <section className="glass-panel p-6 rounded-2xl">
+          <div className="flex items-center gap-3 mb-5 border-b border-white/10 pb-4">
+            <div className="p-2 bg-primary/10 text-primary rounded-lg">
+              <Lock className="h-5 w-5" />
+            </div>
+            <h3 className="text-lg font-medium">Security</h3>
+          </div>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label htmlFor="newPassword" className="text-sm font-medium">New Password</label>
+              <Input
+                id="newPassword"
+                type="password"
+                placeholder="Enter new password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="bg-white/5 border-white/10 focus-visible:ring-primary/50"
+                minLength={6}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="confirmPassword" className="text-sm font-medium">Confirm New Password</label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                placeholder="Confirm new password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="bg-white/5 border-white/10 focus-visible:ring-primary/50"
+                minLength={6}
+              />
+            </div>
+
+            <Button 
+              onClick={handleChangePassword} 
+              disabled={passwordLoading || !newPassword || !confirmPassword}
+              className="gap-2 bg-primary/90 hover:bg-primary shadow-lg shadow-primary/20 backdrop-blur-sm w-full sm:w-auto"
+            >
+              <Lock className="h-4 w-4" />
+              {passwordLoading ? "Updating..." : "Change Password"}
+            </Button>
+            <p className="text-xs text-muted-foreground">Password must be at least 6 characters long.</p>
           </div>
         </section>
 

@@ -67,6 +67,11 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote }: HeaderProps) => {
                 {user?.email}
               </div>
               <DropdownMenuSeparator className="bg-white/10" />
+              <div className="flex items-center justify-between px-2 py-1.5 sm:hidden">
+                <span className="text-sm">Theme</span>
+                <ThemeToggle />
+              </div>
+              <DropdownMenuSeparator className="bg-white/10 sm:hidden" />
               <DropdownMenuItem onClick={signOut} className="gap-2 cursor-pointer text-destructive rounded-lg">
                 <LogOut className="h-4 w-4" />
                 Sign out

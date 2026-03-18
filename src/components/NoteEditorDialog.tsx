@@ -11,7 +11,7 @@ import { SPRING, DISMISS_THRESHOLD } from "@/hooks/useGestureSpring";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Pin, Trash2, UserPlus, Plus, Receipt, Users, Undo2, Redo2, History } from "lucide-react";
+import { Pin, Trash2, UserPlus, Plus, Receipt, Users, Undo2, Redo2 } from "lucide-react";
 import CollaboratorManager from "./CollaboratorManager";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
@@ -25,7 +25,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import ExpenseBlock from "./ExpenseBlock";
 import ExpenseSummary from "./ExpenseSummary";
 import ExpenseDetailSheet from "./ExpenseDetailSheet";
-import ExpenseHistorySheet from "./ExpenseHistorySheet";
+
 import type { Collaborator } from "@/hooks/useNotes";
 
 interface NoteEditorDialogProps {
@@ -51,7 +51,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
   const [content, setContent] = useState("");
   const [showExpenses, setShowExpenses] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
+
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [editingExpense, setEditingExpense] = useState<import("@/stores/expenseStore").Expense | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
@@ -391,15 +391,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
                       >
                         <Redo2 className="h-3.5 w-3.5" />
                       </Button>
-                      <Button
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-7 w-7"
-                        onClick={() => setShowHistory(true)}
-                        title="History"
-                      >
-                        <History className="h-3.5 w-3.5" />
-                      </Button>
                     </div>
                     <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={handleAddExpense}>
                       <Plus className="h-3 w-3" />
@@ -510,11 +501,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
         onLeaveNote={() => onOpenChange(false)}
       />
     )}
-    <ExpenseHistorySheet
-      noteId={noteId}
-      open={showHistory}
-      onOpenChange={setShowHistory}
-    />
+
     </>
   );
 };
