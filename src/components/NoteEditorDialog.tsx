@@ -48,7 +48,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [showColors, setShowColors] = useState(false);
   const [showExpenses, setShowExpenses] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [participants, setParticipants] = useState<Participant[]>([]);
