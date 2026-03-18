@@ -44,7 +44,7 @@ interface Participant {
   displayName: string;
 }
 
-const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators }: NoteEditorDialogProps) => {
+const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators, onRemoveCollaborator, onUpdateCollaboratorPermission }: NoteEditorDialogProps) => {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
