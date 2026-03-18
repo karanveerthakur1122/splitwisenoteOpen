@@ -15,7 +15,7 @@ import { Pin, Trash2, UserPlus, Plus, Receipt, Users } from "lucide-react";
 import CollaboratorManager from "./CollaboratorManager";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
-import NoteColorPicker from "./NoteColorPicker";
+
 import { useAuth } from "@/hooks/useAuth";
 import { useRealtimeNote, type PresenceUser } from "@/hooks/useRealtimeNote";
 import { useExpenseStore } from "@/stores/expenseStore";
