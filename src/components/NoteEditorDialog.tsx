@@ -394,25 +394,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
           >
             <Pin className="h-4 w-4" fill={note.is_pinned ? "currentColor" : "none"} />
           </Button>
-          <div className="relative">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setShowColors(!showColors)}
-            >
-              <Palette className="h-4 w-4" />
-            </Button>
-            {showColors && (
-              <NoteColorPicker
-                selectedColor={note.color}
-                onSelectColor={(c) => {
-                  onUpdate(note.id, { color: c });
-                  setShowColors(false);
-                }}
-              />
-            )}
-          </div>
           {isOwner && onShare && (
             <Button
               variant="ghost"
