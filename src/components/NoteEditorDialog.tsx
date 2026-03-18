@@ -50,6 +50,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
   const [content, setContent] = useState("");
   const [showColors, setShowColors] = useState(false);
   const [showExpenses, setShowExpenses] = useState(false);
+  const [showMembers, setShowMembers] = useState(false);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [editingExpense, setEditingExpense] = useState<import("@/stores/expenseStore").Expense | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
