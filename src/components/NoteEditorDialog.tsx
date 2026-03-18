@@ -479,6 +479,18 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
       onSetParticipants={handleSetParticipants}
       onDeleteExpense={handleDeleteExpense}
     />
+    {note && (
+      <CollaboratorManager
+        noteId={note.id}
+        noteOwnerId={note.user_id}
+        open={showMembers}
+        onOpenChange={setShowMembers}
+        onGetCollaborators={onGetCollaborators}
+        onRemoveCollaborator={onRemoveCollaborator}
+        onUpdatePermission={onUpdateCollaboratorPermission}
+        onLeaveNote={() => onOpenChange(false)}
+      />
+    )}
     </>
   );
 };
