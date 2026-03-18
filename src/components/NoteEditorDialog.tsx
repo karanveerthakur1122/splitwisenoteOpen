@@ -231,7 +231,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
       onUpdate(note.id, { title, content });
     }
     onOpenChange(false);
-    setShowColors(false);
+    
     setShowExpenses(false);
   };
 
