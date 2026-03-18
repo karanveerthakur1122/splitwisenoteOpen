@@ -130,18 +130,37 @@ export const useNotes = (showArchived = false) => {
     }
   };
 
-  const deleteNote = async (id: string) => {
-    setNotes((prev) => prev.filter((n) => n.id !== id));
-    try {
-      await db.notes.delete(id);
-    } catch {}
+  const deleteNote = async (id: string, hardDelete = false) => {
+    if (hardDelete) {
+      setNotes((prev) => prev.filter((n) => n.id !== id));
+      try {
+        await db.notes.delete(id);
+      } catch {}
 
-    const { error } = await supabase.from("notes").delete().eq("id", id);
-    if (error) {
-      toast.error("Failed to delete note");
-      return;
+      const { error } = await supabase.from("notes").delete().eq("id", id);
+      if (error) {
+        toast.error("Failed to permanently delete note");
+        return;
+      }
+      toast.success("Note permanently deleted");
+    } else {
+      // Soft Delete: Append "_trashed_" label
+      const noteToTrash = notes.find((n) => n.id === id);
+      if (!noteToTrash) return;
+
+      const newLabels = [...new Set([...(noteToTrash.labels || []), "_trashed_"])];
+      await updateNote(id, { labels: newLabels });
+      toast.success("Moved to Trash");
     }
-    toast.success("Note deleted");
+  };
+
+  const restoreNote = async (id: string) => {
+    const noteToRestore = notes.find((n) => n.id === id);
+    if (!noteToRestore) return;
+
+    const newLabels = (noteToRestore.labels || []).filter(l => l !== "_trashed_");
+    await updateNote(id, { labels: newLabels });
+    toast.success("Note restored");
   };
 
   const generateShareToken = async (noteId: string): Promise<string | null> => {
@@ -331,8 +350,9 @@ export const useNotes = (showArchived = false) => {
       n.content.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const myNotes = filteredNotes.filter((n) => n.user_id === user?.id);
-  const sharedWithMe = filteredNotes.filter((n) => n.user_id !== user?.id);
+  const myNotes = filteredNotes.filter((n) => n.user_id === user?.id && !n.labels?.includes("_trashed_"));
+  const sharedWithMe = filteredNotes.filter((n) => n.user_id !== user?.id && !n.labels?.includes("_trashed_"));
+  const trashedNotes = filteredNotes.filter((n) => n.user_id === user?.id && n.labels?.includes("_trashed_"));
 
   const pinnedNotes = myNotes.filter((n) => n.is_pinned);
   const otherNotes = myNotes.filter((n) => !n.is_pinned);
@@ -350,6 +370,8 @@ export const useNotes = (showArchived = false) => {
     createNote,
     updateNote,
     deleteNote,
+    restoreNote,
+    trashedNotes,
     generateShareToken,
     removeShareToken,
     addCollaborator,

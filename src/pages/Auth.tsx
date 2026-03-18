@@ -66,7 +66,7 @@ const Auth = () => {
                     placeholder="Your name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="glass-input w-full h-11 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none"
+                    className="glass-input w-full h-11 pl-10 pr-4 text-sm text-foreground placeholder:text-foreground/40 outline-none"
                   />
                 </div>
               </div>
@@ -82,7 +82,7 @@ const Auth = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="glass-input w-full h-11 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none"
+                  className="glass-input w-full h-11 pl-10 pr-4 text-sm text-foreground placeholder:text-foreground/40 outline-none"
                 />
               </div>
             </div>
@@ -98,7 +98,7 @@ const Auth = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={6}
-                  className="glass-input w-full h-11 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none"
+                  className="glass-input w-full h-11 pl-10 pr-4 text-sm text-foreground placeholder:text-foreground/40 outline-none"
                 />
               </div>
             </div>

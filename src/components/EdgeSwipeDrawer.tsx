@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useTransform, animate } from "framer-motion";
-import { StickyNote, LogOut, Archive, Star, Users, X, Menu } from "lucide-react";
+import { motion, useMotionValue, useTransform, animate, useDragControls } from "framer-motion";
+import { StickyNote, LogOut, Archive, Star, Users, X, Menu, Trash2, Settings, CodeSquare } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SPRING } from "@/hooks/useGestureSpring";
@@ -39,65 +39,7 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
     });
   }, [drawerX]);
 
-  // Edge swipe detection via raw touch events
-  const touchRef = useRef({ startX: 0, startY: 0, active: false, dragging: false });
-
-  useEffect(() => {
-    if (reducedMotion) return;
-
-    const onTouchStart = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (t.clientX <= EDGE_ZONE && !isOpenRef.current) {
-        touchRef.current = { startX: t.clientX, startY: t.clientY, active: true, dragging: false };
-      }
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      const state = touchRef.current;
-      if (!state.active || isOpenRef.current) return;
-      const t = e.touches[0];
-      const dx = t.clientX - state.startX;
-      const dy = Math.abs(t.clientY - state.startY);
-
-      // Reject vertical scrolls
-      if (dy > dx * 1.2 && !state.dragging) {
-        state.active = false;
-        return;
-      }
-
-      if (dx > 8) {
-        state.dragging = true;
-        drawerX.set(Math.min(0, -DRAWER_WIDTH + dx));
-      }
-    };
-
-    const onTouchEnd = () => {
-      const state = touchRef.current;
-      if (!state.dragging) {
-        state.active = false;
-        return;
-      }
-      state.active = false;
-      state.dragging = false;
-
-      if (drawerX.get() > -DRAWER_WIDTH + OPEN_THRESHOLD) {
-        setIsOpen(true);
-        animate(drawerX, 0, { type: "spring", ...SPRING.panel });
-      } else {
-        animate(drawerX, -DRAWER_WIDTH, { type: "spring", ...SPRING.panel });
-      }
-    };
-
-    document.addEventListener("touchstart", onTouchStart, { passive: true });
-    document.addEventListener("touchmove", onTouchMove, { passive: true });
-    document.addEventListener("touchend", onTouchEnd, { passive: true });
-
-    return () => {
-      document.removeEventListener("touchstart", onTouchStart);
-      document.removeEventListener("touchmove", onTouchMove);
-      document.removeEventListener("touchend", onTouchEnd);
-    };
-  }, [reducedMotion, drawerX]);
+  const dragControls = useDragControls();
 
   const handleDragEnd = useCallback((_: any, info: { offset: { x: number }; velocity: { x: number } }) => {
     if (info.offset.x < -50 || info.velocity.x < -200) {
@@ -123,6 +65,8 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
     { id: "pinned", label: "Pinned", icon: Star },
     { id: "shared", label: "Shared with Me", icon: Users },
     { id: "archived", label: "Archived", icon: Archive },
+    { id: "trash", label: "Trash", icon: Trash2 },
+    { id: "settings", label: "Settings", icon: Settings },
   ];
 
   return (
@@ -142,7 +86,9 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
           width: DRAWER_WIDTH,
           willChange: "transform",
         }}
-        drag={isOpen ? "x" : false}
+        drag="x"
+        dragControls={dragControls}
+        dragListener={isOpen}
         dragConstraints={{ left: -DRAWER_WIDTH, right: 0 }}
         dragElastic={0.08}
         onDragEnd={handleDragEnd}
@@ -208,8 +154,8 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
           })}
         </div>
 
-        {/* Sign out */}
-        <div className="relative z-10 p-3 border-t border-white/8">
+        {/* Sign out and Developer Footer */}
+        <div className="relative z-10 p-3 border-t border-white/8 space-y-1">
           <motion.button
             onClick={() => { signOut(); closeDrawer(); }}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-destructive/80 hover:bg-destructive/8 hover:text-destructive transition-colors"
@@ -218,13 +164,35 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
             <LogOut className="h-[18px] w-[18px]" />
             <span>Sign out</span>
           </motion.button>
+          
+          {/* Developer Profile Section */}
+          <a
+            href="https://github.com/karanveerthakur1122"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-muted-foreground hover:bg-white/6 hover:text-foreground transition-colors group"
+          >
+            <CodeSquare className="h-[18px] w-[18px] group-hover:text-primary transition-colors" />
+            <div className="flex flex-col items-start gap-0.5 min-w-0">
+              <span className="text-[11px] leading-none opacity-80 uppercase tracking-widest font-semibold">Developer</span>
+              <span className="truncate w-full leading-none">karanveerthakur1122</span>
+            </div>
+          </a>
         </div>
       </motion.nav>
+
+      {/* Invisible edge swipe trigger */}
+      {!isOpen && (
+        <div 
+          className="fixed left-0 top-0 bottom-0 w-8 z-40 touch-none"
+          onPointerDown={(e) => dragControls.start(e)}
+        />
+      )}
 
       {/* Floating menu trigger (always visible when closed) */}
       {!isOpen && (
         <motion.button
-          className="fixed top-[22px] left-4 z-30 glass-button p-2 rounded-full md:hidden"
+          className="fixed top-[22px] left-4 z-40 glass-button p-2 rounded-full flex"
           onClick={openDrawer}
           whileTap={{ scale: 0.9 }}
           initial={{ opacity: 0, scale: 0.8 }}

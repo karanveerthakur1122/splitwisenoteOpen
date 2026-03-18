@@ -27,10 +27,19 @@ export interface Expense {
   items: ExpenseItem[];
 }
 
+export type UndoableAction = {
+  type: "ADD_EXPENSE" | "DELETE_EXPENSE";
+  noteId: string;
+  expense: Expense;
+};
+
 interface ExpenseState {
   expenses: Record<string, Expense[]>; // noteId → expenses
   loading: Record<string, boolean>;
   _lastFetch: Record<string, number>;
+
+  undoStack: UndoableAction[];
+  redoStack: UndoableAction[];
 
   fetchExpenses: (noteId: string) => Promise<void>;
   addExpense: (noteId: string, payerId: string) => Promise<string | null>;
@@ -42,6 +51,8 @@ interface ExpenseState {
   setItemParticipants: (noteId: string, itemId: string, userIds: string[]) => void;
   getExpenses: (noteId: string) => Expense[];
   clearNote: (noteId: string) => void;
+  undo: () => Promise<void>;
+  redo: () => Promise<void>;
 }
 
 export const useExpenseStore = create<ExpenseState>()(
@@ -49,6 +60,8 @@ export const useExpenseStore = create<ExpenseState>()(
     expenses: {},
     loading: {},
     _lastFetch: {},
+    undoStack: [],
+    redoStack: [],
 
     getExpenses: (noteId) => get().expenses[noteId] || [],
 
@@ -164,16 +177,23 @@ export const useExpenseStore = create<ExpenseState>()(
           ...s.expenses,
           [noteId]: [...(s.expenses[noteId] || []), newExpense],
         },
+        undoStack: [...s.undoStack, { type: "ADD_EXPENSE", noteId, expense: newExpense }],
+        redoStack: [],
       }));
       return (data as any).id;
     },
 
     deleteExpense: async (noteId, expenseId) => {
+      const expenseToDelete = get().expenses[noteId]?.find((e) => e.id === expenseId);
       set((s) => ({
         expenses: {
           ...s.expenses,
           [noteId]: (s.expenses[noteId] || []).filter((e) => e.id !== expenseId),
         },
+        ...(expenseToDelete && {
+          undoStack: [...s.undoStack, { type: "DELETE_EXPENSE", noteId, expense: expenseToDelete }],
+          redoStack: [],
+        }),
       }));
       const { error } = await supabase.from("expenses").delete().eq("id", expenseId);
       if (error) {
@@ -288,5 +308,50 @@ export const useExpenseStore = create<ExpenseState>()(
       }
       get().fetchExpenses(noteId);
     },
+
+    undo: async () => {
+      const { undoStack, redoStack } = get();
+      if (undoStack.length === 0) return;
+      const action = undoStack[undoStack.length - 1];
+      set({ undoStack: undoStack.slice(0, -1), redoStack: [...redoStack, action] });
+
+      const { type, noteId, expense } = action;
+      if (type === "ADD_EXPENSE") {
+        await supabase.from("expenses").delete().eq("id", expense.id);
+        set((s) => ({ expenses: { ...s.expenses, [noteId]: (s.expenses[noteId] || []).filter((e) => e.id !== expense.id) } }));
+      } else if (type === "DELETE_EXPENSE") {
+        const { error: expErr } = await supabase.from("expenses").insert({ id: expense.id, note_id: expense.note_id, payer_id: expense.payer_id, created_at: expense.created_at });
+        if (expErr) { toast.error("Failed to restore expense"); return; }
+        if (expense.items.length > 0) {
+          await supabase.from("expense_items").insert(expense.items.map(i => ({ id: i.id, expense_id: expense.id, name: i.name, price: i.price, created_at: i.created_at })));
+          const parts = expense.items.flatMap(i => i.participants.map(p => ({ item_id: i.id, user_id: p.user_id })));
+          if (parts.length > 0) await supabase.from("expense_item_participants").insert(parts);
+        }
+        set((s) => ({ expenses: { ...s.expenses, [noteId]: [...(s.expenses[noteId] || []), expense] } }));
+      }
+    },
+
+    redo: async () => {
+      const { undoStack, redoStack } = get();
+      if (redoStack.length === 0) return;
+      const action = redoStack[redoStack.length - 1];
+      set({ redoStack: redoStack.slice(0, -1), undoStack: [...undoStack, action] });
+
+      const { type, noteId, expense } = action;
+      if (type === "DELETE_EXPENSE") {
+        await supabase.from("expenses").delete().eq("id", expense.id);
+        set((s) => ({ expenses: { ...s.expenses, [noteId]: (s.expenses[noteId] || []).filter((e) => e.id !== expense.id) } }));
+      } else if (type === "ADD_EXPENSE") {
+        const { error: expErr } = await supabase.from("expenses").insert({ id: expense.id, note_id: expense.note_id, payer_id: expense.payer_id, created_at: expense.created_at });
+        if (expErr) { toast.error("Failed to restore expense"); return; }
+        if (expense.items.length > 0) {
+          await supabase.from("expense_items").insert(expense.items.map(i => ({ id: i.id, expense_id: expense.id, name: i.name, price: i.price, created_at: i.created_at })));
+          const parts = expense.items.flatMap(i => i.participants.map(p => ({ item_id: i.id, user_id: p.user_id })));
+          if (parts.length > 0) await supabase.from("expense_item_participants").insert(parts);
+        }
+        set((s) => ({ expenses: { ...s.expenses, [noteId]: [...(s.expenses[noteId] || []), expense] } }));
+      }
+    },
   }))
+
 );

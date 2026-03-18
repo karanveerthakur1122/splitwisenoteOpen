@@ -2,6 +2,8 @@ import { StickyNote, Search, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import CreateNote from "@/components/CreateNote";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,9 +15,10 @@ import {
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
+  onCreateNote?: (note: { title: string; content: string; color: string; is_pinned: boolean; is_checklist: boolean }) => Promise<any>;
 }
 
-const Header = ({ searchQuery, onSearchChange }: HeaderProps) => {
+const Header = ({ searchQuery, onSearchChange, onCreateNote }: HeaderProps) => {
   const { user, signOut } = useAuth();
   const initials = user?.user_metadata?.full_name
     ?.split(" ")
@@ -25,10 +28,10 @@ const Header = ({ searchQuery, onSearchChange }: HeaderProps) => {
 
   return (
     <header className="sticky top-0 z-30 mx-3 mt-3 md:mx-6 md:mt-4">
-      <div className="glass-elevated flex h-[60px] items-center gap-4 px-5 rounded-[20px]">
-        <div className="flex items-center gap-2.5 text-primary">
+      <div className="glass-elevated flex h-[60px] items-center gap-2 sm:gap-4 px-3 sm:px-5 rounded-[20px] pl-14 sm:pl-16">
+        <div className="flex items-center gap-2.5 text-primary hidden sm:flex">
           <StickyNote className="h-5 w-5" />
-          <span className="text-lg font-semibold font-display hidden sm:inline tracking-tight">KeepNotes</span>
+          <span className="text-lg font-semibold font-display hidden lg:inline tracking-tight">KeepNotes</span>
         </div>
 
         <div className="flex-1 max-w-2xl mx-auto">
@@ -44,7 +47,11 @@ const Header = ({ searchQuery, onSearchChange }: HeaderProps) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {onCreateNote && <CreateNote onCreateNote={onCreateNote} />}
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="glass-button rounded-full p-0.5 outline-none">

@@ -1,7 +1,17 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Receipt } from "lucide-react";
 import type { Expense } from "@/stores/expenseStore";
 import SwipeableRow from "./SwipeableRow";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Participant {
   userId: string;
@@ -16,9 +26,16 @@ interface ExpenseBlockProps {
 }
 
 const ExpenseBlock = memo(({ expense, participants, onClick, onDelete }: ExpenseBlockProps) => {
+  const [showConfirm, setShowConfirm] = useState(false);
+
   const total = expense.items.reduce((sum, item) => sum + item.price, 0);
   const payerName = participants.find((p) => p.userId === expense.payer_id)?.displayName || "Unknown";
   const itemCount = expense.items.length;
+  const dateFormatted = new Date(expense.created_at).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
 
   const content = (
     <button
@@ -37,18 +54,46 @@ const ExpenseBlock = memo(({ expense, participants, onClick, onDelete }: Expense
           </span>
           <span className="text-sm font-semibold shrink-0">₹{total.toFixed(2)}</span>
         </div>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Paid by {payerName} · {itemCount} item{itemCount !== 1 ? "s" : ""}
-        </p>
+        <div className="flex items-center justify-between mt-0.5">
+          <p className="text-xs text-muted-foreground">
+            Paid by {payerName} · {itemCount} item{itemCount !== 1 ? "s" : ""}
+          </p>
+          <span className="text-[10px] text-muted-foreground/70 shrink-0">{dateFormatted}</span>
+        </div>
       </div>
     </button>
   );
 
   if (onDelete) {
     return (
-      <SwipeableRow onSwipeAction={() => onDelete(expense.id)}>
-        {content}
-      </SwipeableRow>
+      <>
+        <SwipeableRow onSwipeAction={() => setShowConfirm(true)}>
+          {content}
+        </SwipeableRow>
+
+        <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
+          <AlertDialogContent className="glass-modal border-white/10 w-[90vw] max-w-md rounded-2xl">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Expense</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete this expense? This action cannot be undone and will affect all participants.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => {
+                  setShowConfirm(false);
+                  onDelete(expense.id);
+                }}
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </>
     );
   }
 

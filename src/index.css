@@ -22,7 +22,7 @@
     --secondary-foreground: 0 0% 90%;
 
     --muted: 220 12% 18%;
-    --muted-foreground: 220 10% 55%;
+    --muted-foreground: 220 8% 68%;
 
     --accent: 220 15% 20%;
     --accent-foreground: 0 0% 95%;
@@ -35,6 +35,11 @@
     --ring: 214 84% 60%;
 
     --radius: 1rem;
+
+    /* Theme-aware background gradients */
+    --bg-gradient-1: 250 60% 25%;
+    --bg-gradient-2: 190 70% 20%;
+    --bg-gradient-3: 330 50% 20%;
 
     /* Note color tints (glass-adapted, translucent over dark bg) */
     --note-default: 220 20% 12%;
@@ -54,9 +59,9 @@
     --glass-blur: 24px;
     --glass-blur-sm: 12px;
     --glass-blur-lg: 32px;
-    --glass-bg: rgba(255, 255, 255, 0.06);
-    --glass-bg-hover: rgba(255, 255, 255, 0.10);
-    --glass-bg-strong: rgba(255, 255, 255, 0.12);
+    --glass-bg: rgba(255, 255, 255, 0.08);
+    --glass-bg-hover: rgba(255, 255, 255, 0.13);
+    --glass-bg-strong: rgba(255, 255, 255, 0.15);
     --glass-border: rgba(255, 255, 255, 0.12);
     --glass-border-light: rgba(255, 255, 255, 0.18);
     --glass-highlight: rgba(255, 255, 255, 0.4);
@@ -84,28 +89,33 @@
   /* Light mode glass */
   .light {
     --background: 225 20% 95%;
-    --foreground: 220 15% 12%;
+    --foreground: 220 20% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 220 15% 12%;
+    --card-foreground: 220 20% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 15% 12%;
-    --primary: 214 84% 56%;
+    --popover-foreground: 220 20% 10%;
+    --primary: 214 84% 50%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 15% 92%;
-    --secondary-foreground: 220 15% 18%;
-    --muted: 220 10% 90%;
-    --muted-foreground: 220 10% 46%;
-    --accent: 220 15% 90%;
-    --accent-foreground: 220 15% 12%;
-    --border: 220 12% 85%;
-    --input: 220 12% 88%;
+    --secondary: 220 15% 90%;
+    --secondary-foreground: 220 20% 15%;
+    --muted: 220 10% 88%;
+    --muted-foreground: 220 12% 38%;
+    --accent: 220 15% 88%;
+    --accent-foreground: 220 20% 10%;
+    --border: 220 12% 78%;
+    --input: 220 12% 85%;
     
-    --glass-bg: rgba(255, 255, 255, 0.45);
-    --glass-bg-hover: rgba(255, 255, 255, 0.55);
-    --glass-bg-strong: rgba(255, 255, 255, 0.60);
-    --glass-border: rgba(255, 255, 255, 0.50);
-    --glass-border-light: rgba(255, 255, 255, 0.65);
-    --glass-highlight: rgba(255, 255, 255, 0.7);
+    /* Theme-aware background gradients (pastel/light for day theme) */
+    --bg-gradient-1: 250 80% 90%;
+    --bg-gradient-2: 190 80% 85%;
+    --bg-gradient-3: 330 80% 90%;
+
+    --glass-bg: rgba(255, 255, 255, 0.65);
+    --glass-bg-hover: rgba(255, 255, 255, 0.75);
+    --glass-bg-strong: rgba(255, 255, 255, 0.80);
+    --glass-border: rgba(0, 0, 0, 0.10);
+    --glass-border-light: rgba(0, 0, 0, 0.12);
+    --glass-highlight: rgba(255, 255, 255, 0.5);
     --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
     --glass-shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.12);
     --glass-shadow-modal: 0 30px 60px rgba(0, 0, 0, 0.16);
@@ -137,9 +147,9 @@
     --parallax-y: 0px;
     /* Dynamic gradient background with parallax */
     background:
-      radial-gradient(ellipse at calc(15% + var(--parallax-x)) calc(20% + var(--parallax-y)), hsl(250 60% 25% / 0.5), transparent 50%),
-      radial-gradient(ellipse at calc(85% + var(--parallax-x)) calc(60% + var(--parallax-y)), hsl(190 70% 20% / 0.4), transparent 50%),
-      radial-gradient(ellipse at calc(50% + var(--parallax-x)) calc(90% + var(--parallax-y)), hsl(330 50% 20% / 0.3), transparent 50%),
+      radial-gradient(ellipse at calc(15% + var(--parallax-x)) calc(20% + var(--parallax-y)), hsl(var(--bg-gradient-1) / 0.5), transparent 50%),
+      radial-gradient(ellipse at calc(85% + var(--parallax-x)) calc(60% + var(--parallax-y)), hsl(var(--bg-gradient-2) / 0.4), transparent 50%),
+      radial-gradient(ellipse at calc(50% + var(--parallax-x)) calc(90% + var(--parallax-y)), hsl(var(--bg-gradient-3) / 0.3), transparent 50%),
       hsl(var(--background));
     background-attachment: fixed;
     min-height: 100vh;
@@ -219,7 +229,7 @@
     position: relative;
     backdrop-filter: blur(var(--glass-blur-lg)) saturate(180%);
     -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(180%);
-    background: rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.14);
     border: 1px solid var(--glass-border-light);
     border-radius: var(--glass-radius-lg);
     box-shadow:
@@ -295,15 +305,15 @@
   .glass-input {
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.10);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: var(--glass-radius-sm);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
     transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
   }
 
   .glass-input:focus {
-    background: rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.15);
     border-color: hsl(var(--primary) / 0.5);
     box-shadow: 0 0 0 2px hsl(var(--primary) / 0.15), inset 0 1px 2px rgba(0, 0, 0, 0.1);
   }
@@ -317,6 +327,8 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     pointer-events: none;
     z-index: 9999;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
   }
 
   /* Card hover lift — enhanced with stronger spring feel */
@@ -334,6 +346,73 @@
     min-width: 48px;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+  }
+
+  /* ==================== LIGHT MODE GLASS OVERRIDES ==================== */
+
+  .light .glass-surface::before,
+  .light .glass-elevated::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.4) 0%,
+      rgba(255, 255, 255, 0.05) 50%,
+      transparent 100%
+    );
+  }
+
+  .light .glass-modal {
+    background: rgba(255, 255, 255, 0.78);
+  }
+
+  .light .glass-modal::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(255, 255, 255, 0.1) 30%,
+      transparent 100%
+    );
+  }
+
+  .light .glass-modal::after {
+    opacity: 0.2;
+  }
+
+  .light .glass-button {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(0, 0, 0, 0.10);
+    box-shadow:
+      0 4px 16px rgba(0, 0, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  .light .glass-button:hover {
+    background: rgba(255, 255, 255, 0.70);
+    box-shadow:
+      0 6px 20px rgba(0, 0, 0, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+
+  .light .glass-input {
+    background: rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+    color: hsl(var(--foreground));
+  }
+
+  .light .glass-input::placeholder {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .light .glass-input:focus {
+    background: rgba(0, 0, 0, 0.02);
+    border-color: hsl(var(--primary) / 0.5);
+    box-shadow: 0 0 0 2px hsl(var(--primary) / 0.12), inset 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+
+  .light .glass-card-hover:hover {
+    box-shadow:
+      0 16px 40px rgba(0, 0, 0, 0.10),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
 }
 

@@ -12,6 +12,12 @@ interface GlassCardProps {
   enableTilt?: boolean;
   enableHoverLift?: boolean;
   index?: number;
+  onTouchStart?: React.TouchEventHandler<HTMLDivElement>;
+  onTouchEnd?: React.TouchEventHandler<HTMLDivElement>;
+  onTouchMove?: React.TouchEventHandler<HTMLDivElement>;
+  onTouchCancel?: React.TouchEventHandler<HTMLDivElement>;
+  onPointerLeave?: React.PointerEventHandler<HTMLDivElement>;
+  onContextMenu?: React.MouseEventHandler<HTMLDivElement>;
 }
 
 /**
@@ -26,6 +32,8 @@ const GlassCard = memo(({
   enableTilt = true,
   enableHoverLift = true,
   index = 0,
+  onPointerLeave,
+  ...props
 }: GlassCardProps) => {
   const reduced = useReducedMotion();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -64,11 +72,12 @@ const GlassCard = memo(({
     isHovered.set(1);
   }, [isHovered]);
 
-  const handlePointerLeave = useCallback(() => {
+  const handlePointerLeaveInternal = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     isHovered.set(0);
     mouseX.set(0);
     mouseY.set(0);
-  }, [isHovered, mouseX, mouseY]);
+    onPointerLeave?.(e);
+  }, [isHovered, mouseX, mouseY, onPointerLeave]);
 
   return (
     <motion.div
@@ -97,8 +106,9 @@ const GlassCard = memo(({
       whileTap={{ scale: 0.97, transition: { type: "spring", ...SPRING.tap } }}
       onPointerMove={handlePointerMove}
       onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
+      onPointerLeave={handlePointerLeaveInternal}
       onClick={onClick}
+      {...props}
     >
       {/* Dynamic highlight layer — hooks called at component level */}
       {enableTilt && !reduced && (

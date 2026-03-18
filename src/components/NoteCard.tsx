@@ -1,4 +1,4 @@
-import { useState, memo, useCallback } from "react";
+import { useState, memo, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
 import { Pin, Trash2, Archive, ArchiveRestore, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ interface NoteCardProps {
   note: Note;
   onUpdate: (id: string, updates: Partial<Note>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onRestore?: (id: string) => Promise<void>;
+  isTrashView?: boolean;
   onClick: (note: Note) => void;
   onShare?: (note: Note) => void;
   expenses?: Expense[];
@@ -38,23 +40,81 @@ const GlassIconButton = memo(({ children, className, ...props }: React.Component
 });
 GlassIconButton.displayName = "GlassIconButton";
 
-const NoteCard = memo(({ note, onUpdate, onDelete, onClick, onShare, expenses = [], profileMap = {}, index = 0 }: NoteCardProps) => {
+const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = false, onClick, onShare, expenses = [], profileMap = {}, index = 0 }: NoteCardProps) => {
   const [hovered, setHovered] = useState(false);
+  const timerRef = useRef<NodeJS.Timeout>();
+  const isLongPress = useRef(false);
+  const touchStartPos = useRef<{ x: number; y: number } | null>(null);
   const { user } = useAuth();
 
   const isOwner = note.user_id === user?.id;
   const isShared = !isOwner;
 
-  const handlePointerEnter = useCallback(() => setHovered(true), []);
-  const handlePointerLeave = useCallback(() => setHovered(false), []);
+  const isTouchDevice = useRef(false);
+
+  const handlePointerEnter = useCallback(() => {
+    if (!isTouchDevice.current) setHovered(true);
+  }, []);
+
+  const handlePointerLeave = useCallback(() => {
+    if (!isTouchDevice.current) setHovered(false);
+  }, []);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    isTouchDevice.current = true;
+    isLongPress.current = false;
+    touchStartPos.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    
+    timerRef.current = setTimeout(() => {
+      isLongPress.current = true;
+      setHovered((prev) => !prev); // Toggle the menu on hold
+      if (typeof window !== "undefined" && window.navigator?.vibrate) {
+        window.navigator.vibrate(50);
+      }
+    }, 500); // 500ms tap and hold
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!touchStartPos.current) return;
+    const dx = Math.abs(e.touches[0].clientX - touchStartPos.current.x);
+    const dy = Math.abs(e.touches[0].clientY - touchStartPos.current.y);
+    if (dx > 10 || dy > 10) {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      touchStartPos.current = null;
+    }
+  }, []);
+
+  const handleTouchEndOrCancel = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    touchStartPos.current = null;
+  }, []);
+
+  const handleClick = useCallback(() => {
+    if (isLongPress.current) {
+      isLongPress.current = false;
+      return; 
+    }
+    setHovered(false);
+    onClick(note);
+  }, [onClick, note]);
 
   return (
     <GlassCard
       className={cn("glass-surface group relative overflow-hidden")}
-      onClick={() => onClick(note)}
+      onClick={handleClick}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEndOrCancel}
+      onTouchMove={handleTouchMove}
+      onTouchCancel={handleTouchEndOrCancel}
+      onContextMenu={(e) => {
+        if (isTouchDevice.current) {
+          e.preventDefault();
+        }
+      }}
       index={index}
       enableTilt
       enableHoverLift
+      onPointerLeave={handlePointerLeave}
     >
       {isShared && (
         <div className="absolute top-3 right-3 z-10">
@@ -102,33 +162,47 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onClick, onShare, expenses = 
         animate={{
           opacity: hovered ? 1 : 0,
           y: hovered ? 0 : 8,
+          pointerEvents: hovered ? "auto" : "none",
         }}
-        transition={{ duration: 0.2, ease: [0.25, 0.8, 0.25, 1] }}
-        style={{ pointerEvents: hovered ? "auto" : "none" }}
+        transition={{ type: "spring", stiffness: 500, damping: 30, mass: 0.5 }}
         onClick={(e) => e.stopPropagation()}
         onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
       >
         {isOwner && (
           <>
-            <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
-              onClick={() => onUpdate(note.id, { is_pinned: !note.is_pinned })}
-              title={note.is_pinned ? "Unpin" : "Pin"}>
-              <Pin className="h-3.5 w-3.5" fill={note.is_pinned ? "currentColor" : "none"} />
-            </GlassIconButton>
-            <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
-              onClick={() => onShare?.(note)} title="Share">
-              <UserPlus className="h-3.5 w-3.5" />
-            </GlassIconButton>
-            <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
-              onClick={() => onUpdate(note.id, { is_archived: !note.is_archived })}
-              title={note.is_archived ? "Unarchive" : "Archive"}>
-              {note.is_archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
-            </GlassIconButton>
-            <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
-              onClick={() => onDelete(note.id)} title="Delete">
-              <Trash2 className="h-3.5 w-3.5" />
-            </GlassIconButton>
+            {isTrashView ? (
+              <>
+                <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-emerald-500 hover:text-emerald-400 hover:bg-emerald-500/10 ml-auto"
+                  onClick={(e) => { e.stopPropagation(); onRestore?.(note.id); }} title="Restore">
+                  <ArchiveRestore className="h-3.5 w-3.5" />
+                </GlassIconButton>
+                <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-red-400 hover:bg-destructive/10"
+                  onClick={(e) => { e.stopPropagation(); onDelete(note.id); }} title="Permanently Delete">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </GlassIconButton>
+              </>
+            ) : (
+              <>
+                <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
+                  onClick={(e) => { e.stopPropagation(); onUpdate(note.id, { is_pinned: !note.is_pinned }); }}
+                  title={note.is_pinned ? "Unpin" : "Pin"}>
+                  <Pin className="h-3.5 w-3.5" fill={note.is_pinned ? "currentColor" : "none"} />
+                </GlassIconButton>
+                <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
+                  onClick={(e) => { e.stopPropagation(); onShare?.(note); }} title="Share">
+                  <UserPlus className="h-3.5 w-3.5" />
+                </GlassIconButton>
+                <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
+                  onClick={(e) => { e.stopPropagation(); onUpdate(note.id, { is_archived: !note.is_archived }); }}
+                  title={note.is_archived ? "Unarchive" : "Archive"}>
+                  {note.is_archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+                </GlassIconButton>
+                <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={(e) => { e.stopPropagation(); onDelete(note.id); }} title="Move to Trash">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </GlassIconButton>
+              </>
+            )}
           </>
         )}
       </motion.div>

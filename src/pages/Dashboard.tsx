@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import InstallBanner from "@/components/InstallBanner";
 import { useParallaxBackground } from "@/hooks/useParallaxBackground";
 import EdgeSwipeDrawer from "@/components/EdgeSwipeDrawer";
+import Settings from "@/components/Settings";
 
 const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
 const ShareDialog = lazy(() => import("@/components/ShareDialog"));
@@ -18,18 +19,19 @@ const ShareDialog = lazy(() => import("@/components/ShareDialog"));
 const Dashboard = () => {
   useParallaxBackground();
   const { user } = useAuth();
+  const [activeSection, setActiveSection] = useState("all");
+
   const {
     pinnedNotes, otherNotes, sharedWithMe, loading, isCreating, searchQuery, setSearchQuery,
     createNote, updateNote, deleteNote,
     generateShareToken, removeShareToken,
     addCollaborator, removeCollaborator, updateCollaboratorPermission, getCollaborators,
-    refetch, notes,
-  } = useNotes();
+    refetch, notes, trashedNotes, restoreNote,
+  } = useNotes(activeSection === "archived");
 
   useRealtimeNotesList(useCallback(() => { refetch(); }, [refetch]));
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [sharingNote, setSharingNote] = useState<Note | null>(null);
-  const [activeSection, setActiveSection] = useState("all");
 
   const noteIds = useMemo(() => notes.map((n) => n.id), [notes]);
   const { expensesByNote } = useAllExpenses(noteIds);
@@ -74,33 +76,79 @@ const Dashboard = () => {
     setSharingNote(note);
   }, []);
 
-  // Section-filtered note lists
+  // Determine which notes to fetch via useNotes hook (although useNotes only toggles is_archived currently)
+  // For 'trash', we will mock an empty array since physical delete is used globally right now.
   const filteredPinned = activeSection === "all" || activeSection === "pinned" ? pinnedNotes : [];
+  
   const filteredOther = activeSection === "all" ? otherNotes
-    : activeSection === "archived" ? otherNotes.filter(n => n.is_archived)
-    : activeSection === "pinned" ? [] // pinned already shown above
+    : activeSection === "archived" ? [/* handle archives separately or via useNotes */]
+    : activeSection === "pinned" ? [] 
+    : activeSection === "trash" ? trashedNotes
+    : activeSection === "settings" ? []
     : otherNotes;
+
   const filteredShared = activeSection === "all" || activeSection === "shared" ? sharedWithMe : [];
 
+  const isUtilitySection = activeSection === "trash" || activeSection === "settings";
+
   return (
-    <div className="min-h-screen glass-noise">
+    <div className="min-h-screen glass-noise animate-in fade-in duration-500">
       <EdgeSwipeDrawer onNavigate={setActiveSection} activeSection={activeSection} />
-      <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} />
-      <main className="pt-6">
-        <CreateNote onCreateNote={createNote} />
-        <NoteGrid
-          pinnedNotes={filteredPinned}
-          otherNotes={filteredOther}
-          sharedNotes={filteredShared}
-          onUpdate={updateNote}
-          onDelete={deleteNote}
-          onClickNote={setEditingNote}
-          onShare={setSharingNote}
-          loading={loading}
-          isCreating={isCreating}
-          expensesByNote={expensesByNote}
-          profileMap={profileMap}
-        />
+      <Header 
+        searchQuery={searchQuery} 
+        onSearchChange={setSearchQuery} 
+        onCreateNote={activeSection !== "trash" && activeSection !== "settings" ? createNote : undefined}
+      />
+      <main className="pt-6 relative">
+        
+        {/* Only show Note Grid on valid note sections */}
+        {activeSection !== "settings" ? (
+          <>
+            {activeSection === "trash" && trashedNotes.length === 0 ? (
+              <div className="flex flex-col items-center justify-center p-12 text-center animate-in fade-in zoom-in duration-300">
+                <div className="h-16 w-16 mb-6 rounded-full bg-white/5 flex items-center justify-center ring-1 ring-white/10">
+                  <span className="text-3xl opacity-50">🗑️</span>
+                </div>
+                <h2 className="text-xl font-display font-semibold mb-2">Trash is Empty</h2>
+                <p className="text-muted-foreground max-w-sm">Items you delete will appear here.</p>
+              </div>
+            ) : (
+              <NoteGrid
+                pinnedNotes={filteredPinned}
+                otherNotes={filteredOther}
+                sharedNotes={filteredShared}
+                onUpdate={updateNote}
+                onDelete={(id) => deleteNote(id, activeSection === "trash")}
+                onRestore={restoreNote}
+                isTrashView={activeSection === "trash"}
+                onClickNote={setEditingNote}
+                onShare={setSharingNote}
+                loading={loading}
+                isCreating={isCreating}
+                expensesByNote={expensesByNote}
+                profileMap={profileMap}
+              />
+            )}
+          </>
+        ) : (
+          <div className="flex flex-col animate-in fade-in zoom-in duration-300">
+             {activeSection === "settings" ? (
+               <div className="px-4 md:px-6">
+                 <Settings />
+               </div>
+             ) : (
+               <div className="flex flex-col items-center justify-center p-12 text-center">
+                  <div className="h-16 w-16 mb-6 rounded-full bg-white/5 flex items-center justify-center ring-1 ring-white/10">
+                     <span className="text-3xl opacity-50">⚙️</span>
+                  </div>
+                  <h2 className="text-xl font-display font-semibold mb-2">Utility</h2>
+                  <p className="text-muted-foreground max-w-sm">
+                     Settings and view configurations.
+                  </p>
+               </div>
+             )}
+          </div>
+        )}
       </main>
       <Suspense fallback={null}>
         <NoteEditorDialog
