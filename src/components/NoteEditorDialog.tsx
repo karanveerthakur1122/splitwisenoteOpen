@@ -11,7 +11,8 @@ import { SPRING, DISMISS_THRESHOLD } from "@/hooks/useGestureSpring";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Pin, Palette, Trash2, UserPlus, Plus, Receipt } from "lucide-react";
+import { Pin, Palette, Trash2, UserPlus, Plus, Receipt, Users } from "lucide-react";
+import CollaboratorManager from "./CollaboratorManager";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
 import NoteColorPicker from "./NoteColorPicker";
@@ -34,6 +35,8 @@ interface NoteEditorDialogProps {
   onDelete: (id: string) => Promise<void>;
   onShare?: (note: Note) => void;
   onGetCollaborators?: (noteId: string) => Promise<Collaborator[]>;
+  onRemoveCollaborator?: (collaboratorId: string) => Promise<void>;
+  onUpdateCollaboratorPermission?: (collaboratorId: string, permission: "editor" | "viewer") => Promise<void>;
 }
 
 interface Participant {
@@ -41,12 +44,13 @@ interface Participant {
   displayName: string;
 }
 
-const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators }: NoteEditorDialogProps) => {
+const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShare, onGetCollaborators, onRemoveCollaborator, onUpdateCollaboratorPermission }: NoteEditorDialogProps) => {
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [showColors, setShowColors] = useState(false);
   const [showExpenses, setShowExpenses] = useState(false);
+  const [showMembers, setShowMembers] = useState(false);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [editingExpense, setEditingExpense] = useState<import("@/stores/expenseStore").Expense | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
@@ -421,6 +425,15 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
               <UserPlus className="h-4 w-4" />
             </Button>
           )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => setShowMembers(true)}
+            title="Members"
+          >
+            <Users className="h-4 w-4" />
+          </Button>
           {!showExpenses && (
             <Button
               variant="ghost"
@@ -466,6 +479,18 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
       onSetParticipants={handleSetParticipants}
       onDeleteExpense={handleDeleteExpense}
     />
+    {note && (
+      <CollaboratorManager
+        noteId={note.id}
+        noteOwnerId={note.user_id}
+        open={showMembers}
+        onOpenChange={setShowMembers}
+        onGetCollaborators={onGetCollaborators}
+        onRemoveCollaborator={onRemoveCollaborator}
+        onUpdatePermission={onUpdateCollaboratorPermission}
+        onLeaveNote={() => onOpenChange(false)}
+      />
+    )}
     </>
   );
 };
