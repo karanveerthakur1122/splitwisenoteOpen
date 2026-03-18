@@ -111,6 +111,8 @@ const Dashboard = () => {
           onDelete={deleteNote}
           onShare={handleShare}
           onGetCollaborators={getCollaborators}
+          onRemoveCollaborator={removeCollaborator}
+          onUpdateCollaboratorPermission={updateCollaboratorPermission}
         />
         <ShareDialog
           note={sharingNote}
