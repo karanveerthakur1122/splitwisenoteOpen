@@ -107,6 +107,7 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
         {notes.map((note, i) => (
           <motion.div 
             key={note.id} 
+            layoutId={note.id}
             className="break-inside-avoid"
             variants={itemVariants}
             layout

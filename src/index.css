@@ -177,7 +177,7 @@
       var(--glass-shadow),
       inset 0 1px 0 var(--glass-highlight);
     transition: transform 200ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease, background 200ms ease;
-    will-change: transform;
+    will-change: transform, opacity, backdrop-filter;
   }
 
   .glass-surface::before {
@@ -206,7 +206,7 @@
     box-shadow:
       var(--glass-shadow-lg),
       inset 0 1px 0 var(--glass-highlight);
-    will-change: transform;
+    will-change: transform, opacity, backdrop-filter;
   }
 
   .glass-elevated::before {
