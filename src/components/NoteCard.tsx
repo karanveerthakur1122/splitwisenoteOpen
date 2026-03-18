@@ -1,11 +1,10 @@
 import { useState, memo, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Pin, Trash2, Archive, Palette, ArchiveRestore, UserPlus, Users } from "lucide-react";
+import { Pin, Trash2, Archive, ArchiveRestore, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
 import type { Expense } from "@/stores/expenseStore";
-import NoteColorPicker from "./NoteColorPicker";
 import NoteExpensePreview from "./NoteExpensePreview";
 import { useAuth } from "@/hooks/useAuth";
 import GlassCard from "./GlassCard";
@@ -22,21 +21,6 @@ interface NoteCardProps {
   profileMap?: Record<string, string>;
   index?: number;
 }
-
-const noteColorTint: Record<string, string> = {
-  default: "",
-  coral: "bg-note-coral/40",
-  peach: "bg-note-peach/40",
-  sand: "bg-note-sand/40",
-  mint: "bg-note-mint/40",
-  sage: "bg-note-sage/40",
-  fog: "bg-note-fog/40",
-  storm: "bg-note-storm/40",
-  dusk: "bg-note-dusk/40",
-  blossom: "bg-note-blossom/40",
-  clay: "bg-note-clay/40",
-  chalk: "bg-note-chalk/40",
-};
 
 /** Tap-responsive icon button with spring physics */
 const GlassIconButton = memo(({ children, className, ...props }: React.ComponentProps<typeof Button>) => {
@@ -55,23 +39,18 @@ const GlassIconButton = memo(({ children, className, ...props }: React.Component
 GlassIconButton.displayName = "GlassIconButton";
 
 const NoteCard = memo(({ note, onUpdate, onDelete, onClick, onShare, expenses = [], profileMap = {}, index = 0 }: NoteCardProps) => {
-  const [showColors, setShowColors] = useState(false);
   const [hovered, setHovered] = useState(false);
   const { user } = useAuth();
 
   const isOwner = note.user_id === user?.id;
   const isShared = !isOwner;
-  const tintClass = noteColorTint[note.color] || "";
 
   const handlePointerEnter = useCallback(() => setHovered(true), []);
-  const handlePointerLeave = useCallback(() => {
-    setHovered(false);
-    setShowColors(false);
-  }, []);
+  const handlePointerLeave = useCallback(() => setHovered(false), []);
 
   return (
     <GlassCard
-      className={cn("glass-surface group relative overflow-hidden", tintClass)}
+      className={cn("glass-surface group relative overflow-hidden")}
       onClick={() => onClick(note)}
       index={index}
       enableTilt
@@ -137,21 +116,6 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onClick, onShare, expenses = 
               title={note.is_pinned ? "Unpin" : "Pin"}>
               <Pin className="h-3.5 w-3.5" fill={note.is_pinned ? "currentColor" : "none"} />
             </GlassIconButton>
-            <div className="relative">
-              <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
-                onClick={() => setShowColors(!showColors)} title="Change color">
-                <Palette className="h-3.5 w-3.5" />
-              </GlassIconButton>
-              {showColors && (
-                <NoteColorPicker
-                  selectedColor={note.color}
-                  onSelectColor={(c) => {
-                    onUpdate(note.id, { color: c });
-                    setShowColors(false);
-                  }}
-                />
-              )}
-            </div>
             <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
               onClick={() => onShare?.(note)} title="Share">
               <UserPlus className="h-3.5 w-3.5" />

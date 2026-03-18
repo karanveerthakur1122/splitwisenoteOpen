@@ -1,8 +1,7 @@
 import { useState, useRef, useEffect } from "react";
-import { Plus, Pin, Palette } from "lucide-react";
+import { Plus, Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import NoteColorPicker from "./NoteColorPicker";
 
 interface CreateNoteProps {
   onCreateNote: (note: { title: string; content: string; color: string; is_pinned: boolean; is_checklist: boolean }) => Promise<any>;
@@ -12,9 +11,7 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
   const [expanded, setExpanded] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [color, setColor] = useState("default");
   const [isPinned, setIsPinned] = useState(false);
-  const [showColorPicker, setShowColorPicker] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -29,14 +26,12 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
 
   const handleClose = async () => {
     if (title.trim() || content.trim()) {
-      await onCreateNote({ title, content, color, is_pinned: isPinned, is_checklist: false });
+      await onCreateNote({ title, content, color: "default", is_pinned: isPinned, is_checklist: false });
     }
     setTitle("");
     setContent("");
-    setColor("default");
     setIsPinned(false);
     setExpanded(false);
-    setShowColorPicker(false);
   };
 
   return (
@@ -76,26 +71,7 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
               className="w-full bg-transparent resize-none min-h-[60px] outline-none text-sm text-foreground placeholder:text-muted-foreground/50 leading-relaxed"
               rows={3}
             />
-            <div className="flex items-center justify-between pt-1">
-              <div className="flex items-center gap-1 relative">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 hover:bg-white/10"
-                  onClick={() => setShowColorPicker(!showColorPicker)}
-                >
-                  <Palette className="h-4 w-4" />
-                </Button>
-                {showColorPicker && (
-                  <NoteColorPicker
-                    selectedColor={color}
-                    onSelectColor={(c) => {
-                      setColor(c);
-                      setShowColorPicker(false);
-                    }}
-                  />
-                )}
-              </div>
+            <div className="flex items-center justify-end pt-1">
               <button
                 onClick={handleClose}
                 className="glass-button px-4 py-1.5 text-sm font-medium text-foreground"

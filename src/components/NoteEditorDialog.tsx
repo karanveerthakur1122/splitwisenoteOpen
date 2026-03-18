@@ -11,11 +11,11 @@ import { SPRING, DISMISS_THRESHOLD } from "@/hooks/useGestureSpring";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Pin, Palette, Trash2, UserPlus, Plus, Receipt, Users } from "lucide-react";
+import { Pin, Trash2, UserPlus, Plus, Receipt, Users } from "lucide-react";
 import CollaboratorManager from "./CollaboratorManager";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
-import NoteColorPicker from "./NoteColorPicker";
+
 import { useAuth } from "@/hooks/useAuth";
 import { useRealtimeNote, type PresenceUser } from "@/hooks/useRealtimeNote";
 import { useExpenseStore } from "@/stores/expenseStore";
@@ -48,7 +48,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
   const { user } = useAuth();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [showColors, setShowColors] = useState(false);
   const [showExpenses, setShowExpenses] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -232,7 +231,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
       onUpdate(note.id, { title, content });
     }
     onOpenChange(false);
-    setShowColors(false);
+    
     setShowExpenses(false);
   };
 
@@ -395,25 +394,6 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
           >
             <Pin className="h-4 w-4" fill={note.is_pinned ? "currentColor" : "none"} />
           </Button>
-          <div className="relative">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setShowColors(!showColors)}
-            >
-              <Palette className="h-4 w-4" />
-            </Button>
-            {showColors && (
-              <NoteColorPicker
-                selectedColor={note.color}
-                onSelectColor={(c) => {
-                  onUpdate(note.id, { color: c });
-                  setShowColors(false);
-                }}
-              />
-            )}
-          </div>
           {isOwner && onShare && (
             <Button
               variant="ghost"
