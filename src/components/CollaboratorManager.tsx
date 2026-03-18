@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -41,32 +41,37 @@ const CollaboratorManager = ({
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
   const [ownerProfile, setOwnerProfile] = useState<{ display_name: string | null; email: string | null } | null>(null);
   const [loading, setLoading] = useState(false);
+  const hasFetchedRef = useRef(false);
+  const getCollabsRef = useRef(onGetCollaborators);
+  getCollabsRef.current = onGetCollaborators;
 
   const isOwner = user?.id === noteOwnerId;
 
-  const loadData = useCallback(async () => {
-    if (!open || !noteId) return;
-    setLoading(true);
-
-    // Fetch owner profile
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("display_name, email")
-      .eq("user_id", noteOwnerId)
-      .single();
-    setOwnerProfile(profile);
-
-    // Fetch collaborators
-    if (onGetCollaborators) {
-      const collabs = await onGetCollaborators(noteId);
-      setCollaborators(collabs);
-    }
-    setLoading(false);
-  }, [open, noteId, noteOwnerId, onGetCollaborators]);
-
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (!open) {
+      hasFetchedRef.current = false;
+      return;
+    }
+    if (hasFetchedRef.current || !noteId) return;
+    hasFetchedRef.current = true;
+
+    const load = async () => {
+      setLoading(true);
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("display_name, email")
+        .eq("user_id", noteOwnerId)
+        .maybeSingle();
+      setOwnerProfile(profile);
+
+      if (getCollabsRef.current) {
+        const collabs = await getCollabsRef.current(noteId);
+        setCollaborators(collabs);
+      }
+      setLoading(false);
+    };
+    load();
+  }, [open, noteId, noteOwnerId]);
 
   const handleRemove = async (collab: Collaborator) => {
     if (!onRemoveCollaborator) return;
