@@ -425,6 +425,15 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
               <UserPlus className="h-4 w-4" />
             </Button>
           )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => setShowMembers(true)}
+            title="Members"
+          >
+            <Users className="h-4 w-4" />
+          </Button>
           {!showExpenses && (
             <Button
               variant="ghost"
