@@ -34,6 +34,8 @@ interface NoteEditorDialogProps {
   onDelete: (id: string) => Promise<void>;
   onShare?: (note: Note) => void;
   onGetCollaborators?: (noteId: string) => Promise<Collaborator[]>;
+  onRemoveCollaborator?: (collaboratorId: string) => Promise<void>;
+  onUpdateCollaboratorPermission?: (collaboratorId: string, permission: "editor" | "viewer") => Promise<void>;
 }
 
 interface Participant {
