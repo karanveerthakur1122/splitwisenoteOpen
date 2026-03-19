@@ -21,6 +21,7 @@ const Dashboard = () => {
   useParallaxBackground();
   const { user } = useAuth();
   const [activeSection, setActiveSection] = useState("all");
+  const { mode: layoutMode, toggle: toggleLayout } = useLayoutMode();
 
   const {
     pinnedNotes, otherNotes, sharedWithMe, loading, isCreating, searchQuery, setSearchQuery,
