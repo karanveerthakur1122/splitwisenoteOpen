@@ -12,6 +12,7 @@ import InstallBanner from "@/components/InstallBanner";
 import { useParallaxBackground } from "@/hooks/useParallaxBackground";
 import EdgeSwipeDrawer from "@/components/EdgeSwipeDrawer";
 import Settings from "@/components/Settings";
+import { useLayoutMode } from "@/hooks/useLayoutMode";
 
 const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
 const ShareDialog = lazy(() => import("@/components/ShareDialog"));
