@@ -131,6 +131,7 @@ const Dashboard = () => {
                 isCreating={isCreating}
                 expensesByNote={expensesByNote}
                 profileMap={profileMap}
+                layoutMode={layoutMode}
               />
             )}
           </>
