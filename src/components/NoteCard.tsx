@@ -101,7 +101,7 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
 
   return (
     <GlassCard
-      className={cn("glass-surface group relative overflow-hidden")}
+      className={cn("glass-surface group relative overflow-hidden", compact && "h-full")}
       onClick={handleClick}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEndOrCancel}
