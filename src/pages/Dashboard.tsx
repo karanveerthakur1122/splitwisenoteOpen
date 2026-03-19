@@ -12,6 +12,7 @@ import InstallBanner from "@/components/InstallBanner";
 import { useParallaxBackground } from "@/hooks/useParallaxBackground";
 import EdgeSwipeDrawer from "@/components/EdgeSwipeDrawer";
 import Settings from "@/components/Settings";
+import { useLayoutMode } from "@/hooks/useLayoutMode";
 
 const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
 const ShareDialog = lazy(() => import("@/components/ShareDialog"));
@@ -20,6 +21,7 @@ const Dashboard = () => {
   useParallaxBackground();
   const { user } = useAuth();
   const [activeSection, setActiveSection] = useState("all");
+  const { mode: layoutMode, toggle: toggleLayout } = useLayoutMode();
 
   const {
     pinnedNotes, otherNotes, sharedWithMe, loading, isCreating, searchQuery, setSearchQuery,
@@ -98,6 +100,8 @@ const Dashboard = () => {
         searchQuery={searchQuery} 
         onSearchChange={setSearchQuery} 
         onCreateNote={activeSection !== "trash" && activeSection !== "settings" ? createNote : undefined}
+        layoutMode={layoutMode}
+        onToggleLayout={toggleLayout}
       />
       <main className="pt-6 relative">
         
@@ -127,6 +131,7 @@ const Dashboard = () => {
                 isCreating={isCreating}
                 expensesByNote={expensesByNote}
                 profileMap={profileMap}
+                layoutMode={layoutMode}
               />
             )}
           </>

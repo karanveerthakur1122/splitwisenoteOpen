@@ -22,6 +22,7 @@ interface NoteCardProps {
   expenses?: Expense[];
   profileMap?: Record<string, string>;
   index?: number;
+  compact?: boolean;
 }
 
 /** Tap-responsive icon button with spring physics */
@@ -40,7 +41,7 @@ const GlassIconButton = memo(({ children, className, ...props }: React.Component
 });
 GlassIconButton.displayName = "GlassIconButton";
 
-const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = false, onClick, onShare, expenses = [], profileMap = {}, index = 0 }: NoteCardProps) => {
+const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = false, onClick, onShare, expenses = [], profileMap = {}, index = 0, compact = false }: NoteCardProps) => {
   const [hovered, setHovered] = useState(false);
   const timerRef = useRef<NodeJS.Timeout>();
   const isLongPress = useRef(false);
@@ -100,7 +101,7 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
 
   return (
     <GlassCard
-      className={cn("glass-surface group relative overflow-hidden")}
+      className={cn("glass-surface group relative overflow-hidden", compact && "h-full")}
       onClick={handleClick}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEndOrCancel}
@@ -125,15 +126,15 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
       )}
 
       <div
-        className="relative z-10 p-5 min-h-[100px]"
+        className={cn("relative z-10 p-5", compact ? "min-h-0" : "min-h-[100px]")}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
       >
         {note.title && (
-          <h3 className="font-semibold mb-1.5 text-sm line-clamp-2 text-foreground">{note.title}</h3>
+          <h3 className={cn("font-semibold mb-1.5 text-sm text-foreground", compact ? "line-clamp-1" : "line-clamp-2")}>{note.title}</h3>
         )}
         {note.content && (
-          <p className="text-sm text-muted-foreground whitespace-pre-wrap line-clamp-8 leading-relaxed">
+          <p className={cn("text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed", compact ? "line-clamp-2" : "line-clamp-8")}>
             {note.content}
           </p>
         )}

@@ -1,9 +1,10 @@
-import { StickyNote, Search, LogOut } from "lucide-react";
+import { StickyNote, Search, LogOut, LayoutGrid, Columns3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import CreateNote from "@/components/CreateNote";
+import type { LayoutMode } from "@/hooks/useLayoutMode";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,9 +17,11 @@ interface HeaderProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onCreateNote?: (note: { title: string; content: string; color: string; is_pinned: boolean; is_checklist: boolean }) => Promise<any>;
+  layoutMode: LayoutMode;
+  onToggleLayout: () => void;
 }
 
-const Header = ({ searchQuery, onSearchChange, onCreateNote }: HeaderProps) => {
+const Header = ({ searchQuery, onSearchChange, onCreateNote, layoutMode, onToggleLayout }: HeaderProps) => {
   const { user, signOut } = useAuth();
   const initials = user?.user_metadata?.full_name
     ?.split(" ")
@@ -28,13 +31,12 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote }: HeaderProps) => {
 
   return (
     <header className="sticky top-0 z-30 mx-3 mt-3 md:mx-6 md:mt-4">
-      <div className="glass-elevated flex h-[60px] items-center gap-2 sm:gap-4 px-3 sm:px-5 rounded-[20px] pl-14 sm:pl-16">
-        <div className="flex items-center gap-2.5 text-primary hidden sm:flex">
-          <StickyNote className="h-5 w-5" />
-          <span className="text-lg font-semibold font-display hidden lg:inline tracking-tight">KeepNotes</span>
-        </div>
+      <div className="glass-elevated flex h-[60px] items-center gap-2 sm:gap-3 px-3 sm:px-5 rounded-[20px] pl-14 sm:pl-16">
+        {/* + Create Note button */}
+        {onCreateNote && <CreateNote onCreateNote={onCreateNote} />}
 
-        <div className="flex-1 max-w-2xl mx-auto">
+        {/* Search bar - takes remaining space */}
+        <div className="flex-1 min-w-0">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -47,8 +49,21 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote }: HeaderProps) => {
           </div>
         </div>
 
+        {/* Right side actions */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          {onCreateNote && <CreateNote onCreateNote={onCreateNote} />}
+          {/* Layout toggle */}
+          <button
+            onClick={onToggleLayout}
+            className="glass-button rounded-full p-2 outline-none w-9 h-9 flex items-center justify-center transition-transform duration-200 hover:bg-white/10"
+            title={layoutMode === "card" ? "Switch to grid view" : "Switch to card view"}
+          >
+            {layoutMode === "card" ? (
+              <LayoutGrid className="h-4 w-4" />
+            ) : (
+              <Columns3 className="h-4 w-4" />
+            )}
+          </button>
+
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
