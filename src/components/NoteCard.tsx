@@ -41,7 +41,7 @@ const GlassIconButton = memo(({ children, className, ...props }: React.Component
 });
 GlassIconButton.displayName = "GlassIconButton";
 
-const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = false, onClick, onShare, expenses = [], profileMap = {}, index = 0 }: NoteCardProps) => {
+const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = false, onClick, onShare, expenses = [], profileMap = {}, index = 0, compact = false }: NoteCardProps) => {
   const [hovered, setHovered] = useState(false);
   const timerRef = useRef<NodeJS.Timeout>();
   const isLongPress = useRef(false);
