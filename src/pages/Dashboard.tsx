@@ -100,6 +100,8 @@ const Dashboard = () => {
         searchQuery={searchQuery} 
         onSearchChange={setSearchQuery} 
         onCreateNote={activeSection !== "trash" && activeSection !== "settings" ? createNote : undefined}
+        layoutMode={layoutMode}
+        onToggleLayout={toggleLayout}
       />
       <main className="pt-6 relative">
         
