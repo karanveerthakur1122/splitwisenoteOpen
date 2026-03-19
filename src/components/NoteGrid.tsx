@@ -1,9 +1,11 @@
 import { memo, useState, useEffect } from "react";
 import type { Note } from "@/hooks/useNotes";
 import type { Expense } from "@/stores/expenseStore";
+import type { LayoutMode } from "@/hooks/useLayoutMode";
 import NoteCard from "./NoteCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion, AnimatePresence, Variants } from "framer-motion";
+import { cn } from "@/lib/utils";
 
 interface NoteGridProps {
   pinnedNotes: Note[];
@@ -19,11 +21,11 @@ interface NoteGridProps {
   isCreating?: boolean;
   expensesByNote?: Record<string, Expense[]>;
   profileMap?: Record<string, string>;
+  layoutMode?: LayoutMode;
 }
 
 const BATCH_SIZE = 20;
 
-/** Progressively renders notes in batches to avoid blocking the main thread */
 function useProgressiveRender<T>(items: T[], batchSize = BATCH_SIZE) {
   const [visibleCount, setVisibleCount] = useState(batchSize);
 
@@ -73,9 +75,13 @@ const itemVariants: Variants = {
   exit: { opacity: 0, scale: 0.9, transition: { duration: 0.2 } }
 };
 
-const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onRestore, isTrashView = false, onClickNote, onShare, loading, isCreating = false, expensesByNote = {}, profileMap = {} }: NoteGridProps) => {
+const CARD_COLUMNS = "columns-1 sm:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 gap-4 space-y-4";
+const GRID_CSS = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3";
+
+const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onRestore, isTrashView = false, onClickNote, onShare, loading, isCreating = false, expensesByNote = {}, profileMap = {}, layoutMode = "card" }: NoteGridProps) => {
   const visibleOther = useProgressiveRender(otherNotes);
   const visibleShared = useProgressiveRender(sharedNotes);
+  const isGrid = layoutMode === "grid";
 
   if (loading) {
     return (
@@ -98,7 +104,7 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
 
   const renderGrid = (notes: Note[], indexOffset = 0) => (
     <motion.div 
-      className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 gap-4 space-y-4"
+      className={isGrid ? GRID_CSS : CARD_COLUMNS}
       variants={containerVariants}
       initial="hidden"
       animate="show"
@@ -108,7 +114,10 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
           <motion.div 
             key={note.id} 
             layoutId={note.id}
-            className="break-inside-avoid"
+            className={cn(
+              !isGrid && "break-inside-avoid",
+              isGrid && "h-[160px]"
+            )}
             variants={itemVariants}
             layout
           >
@@ -123,6 +132,7 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
               expenses={expensesByNote[note.id] || []}
               profileMap={profileMap}
               index={indexOffset + i}
+              compact={isGrid}
             />
           </motion.div>
         ))}
@@ -135,8 +145,8 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
       <AnimatePresence>
         {isCreating && (
           <div className="mb-6">
-            <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 gap-4 space-y-4">
-              <div className="break-inside-avoid">
+            <div className={isGrid ? GRID_CSS : CARD_COLUMNS}>
+              <div className={cn(!isGrid && "break-inside-avoid", isGrid && "h-[160px]")}>
                 <NoteSkeletonCard />
               </div>
             </div>
