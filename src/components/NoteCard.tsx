@@ -22,6 +22,7 @@ interface NoteCardProps {
   expenses?: Expense[];
   profileMap?: Record<string, string>;
   index?: number;
+  compact?: boolean;
 }
 
 /** Tap-responsive icon button with spring physics */
