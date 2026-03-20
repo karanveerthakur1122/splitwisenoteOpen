@@ -4,6 +4,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { motion, useMotionValue, useTransform, animate } from "framer-motion";
 import { Input } from "@/components/ui/input";
@@ -295,6 +296,9 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
           <DialogHeader>
             <div className="flex items-center justify-between">
               <DialogTitle className="sr-only">Edit note</DialogTitle>
+              <DialogDescription className="sr-only">
+                Edit the contents, add expenses, or manage collaborators for this note.
+              </DialogDescription>
               {presenceUsers.length > 0 && (
                 <div className="flex items-center gap-1">
                   {presenceUsers.map((pu) => (

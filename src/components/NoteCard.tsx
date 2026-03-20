@@ -182,6 +182,17 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
         cardContentRef.current.style.opacity = "0";
         setTimeout(() => {
           onUpdate(note.id, { is_archived: !note.is_archived });
+          
+          setTimeout(() => {
+            if (cardContentRef.current && currentX.current !== 0) {
+              cardContentRef.current.style.transition = "transform 0.4s cubic-bezier(.2,.8,.2,1), opacity 0.4s ease";
+              cardContentRef.current.style.transform = "translateX(0)";
+              cardContentRef.current.style.opacity = "1";
+            }
+            if (archiveBgRef.current) archiveBgRef.current.style.opacity = "0";
+            if (deleteBgRef.current) deleteBgRef.current.style.opacity = "0";
+            currentX.current = 0;
+          }, 300);
         }, 250);
       } else if (currentX.current < -SWIPE_THRESHOLD) {
         cardContentRef.current.style.transform = "translateX(-120%)";
@@ -190,9 +201,11 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
         }, 250);
       } else {
         cardContentRef.current.style.transform = "translateX(0)";
-        currentX.current = 0;
         if (archiveBgRef.current) archiveBgRef.current.style.opacity = "0";
         if (deleteBgRef.current) deleteBgRef.current.style.opacity = "0";
+        setTimeout(() => {
+          currentX.current = 0;
+        }, 10);
       }
     }
   }, [note.id, note.is_archived, onUpdate]);
@@ -244,10 +257,10 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
+        onClickCapture={handleClick as any}
       >
         <GlassCard
           className={cn("glass-surface group relative overflow-hidden h-full w-full")}
-          onClick={handleClick as any}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEndOrCancel}
           onTouchMove={handleTouchMove}
@@ -279,8 +292,8 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
           <h3 className={cn("font-semibold mb-1.5 text-sm text-foreground", compact ? "line-clamp-1" : "line-clamp-2")}>{note.title}</h3>
         )}
         {note.content && (
-          <p className={cn("text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed", compact ? "line-clamp-2" : "line-clamp-8")}>
-            {note.content}
+          <p className={cn("text-sm text-muted-foreground note-preview", compact && "note-preview-compact")}>
+            {note.content.slice(0, 180)}
           </p>
         )}
         {note.labels.length > 0 && (

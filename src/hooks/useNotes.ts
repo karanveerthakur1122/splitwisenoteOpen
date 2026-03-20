@@ -117,7 +117,12 @@ export const useNotes = (showArchived = false) => {
 
   const updateNote = async (id: string, updates: Partial<Note>) => {
     // Optimistic update
-    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, ...updates } : n)));
+    setNotes((prev) => {
+      if (updates.is_archived !== undefined && updates.is_archived !== showArchived) {
+        return prev.filter((n) => n.id !== id);
+      }
+      return prev.map((n) => (n.id === id ? { ...n, ...updates } : n));
+    });
     // Update cache optimistically
     try {
       await db.notes.update(id, updates);

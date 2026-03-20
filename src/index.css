@@ -456,3 +456,25 @@
     box-shadow: var(--glass-shadow-modal);
   }
 }
+
+/* ==================== NOTE PREVIEWS ==================== */
+
+@layer utilities {
+  .note-preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.4;
+    max-height: calc(1.4em * 3);
+    white-space: pre-line;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .note-preview-compact {
+    -webkit-line-clamp: 2;
+    max-height: calc(1.4em * 2);
+  }
+}

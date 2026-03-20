@@ -4,6 +4,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -116,6 +117,9 @@ const ShareDialog = ({
             <UserPlus className="h-5 w-5" />
             Share Note
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Manage who has access to this note and their permissions.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">
