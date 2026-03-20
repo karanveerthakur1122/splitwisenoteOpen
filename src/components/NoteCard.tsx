@@ -43,6 +43,18 @@ GlassIconButton.displayName = "GlassIconButton";
 
 const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = false, onClick, onShare, expenses = [], profileMap = {}, index = 0, compact = false }: NoteCardProps) => {
   const [hovered, setHovered] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const cardContentRef = useRef<HTMLDivElement>(null);
+  const archiveBgRef = useRef<HTMLDivElement>(null);
+  const deleteBgRef = useRef<HTMLDivElement>(null);
+
+  const isDragging = useRef(false);
+  const startX = useRef(0);
+  const startY = useRef(0);
+  const currentX = useRef(0);
+  const isHorizontalSwipe = useRef<boolean | null>(null);
+
   const timerRef = useRef<NodeJS.Timeout>();
   const isLongPress = useRef(false);
   const touchStartPos = useRef<{ x: number; y: number } | null>(null);
@@ -90,33 +102,166 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
     touchStartPos.current = null;
   }, []);
 
-  const handleClick = useCallback(() => {
+  const handleClick = useCallback((e?: React.MouseEvent) => {
     if (isLongPress.current) {
       isLongPress.current = false;
       return; 
+    }
+    if (Math.abs(currentX.current) > 5) {
+      e?.preventDefault();
+      e?.stopPropagation();
+      return;
     }
     setHovered(false);
     onClick(note);
   }, [onClick, note]);
 
-  return (
-    <GlassCard
-      className={cn("glass-surface group relative overflow-hidden", compact && "h-full")}
-      onClick={handleClick}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEndOrCancel}
-      onTouchMove={handleTouchMove}
-      onTouchCancel={handleTouchEndOrCancel}
-      onContextMenu={(e) => {
-        if (isTouchDevice.current) {
-          e.preventDefault();
+  const SWIPE_THRESHOLD = 120;
+
+  const handlePointerDown = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button') || target.closest('a')) return;
+
+    if (cardContentRef.current) {
+      cardContentRef.current.style.transition = "none";
+    }
+
+    isDragging.current = true;
+    startX.current = e.clientX;
+    startY.current = e.clientY;
+    currentX.current = 0;
+    isHorizontalSwipe.current = null;
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }, []);
+
+  const handlePointerMove = useCallback((e: React.PointerEvent) => {
+    if (!isDragging.current) return;
+
+    const dx = e.clientX - startX.current;
+    const dy = e.clientY - startY.current;
+
+    if (isHorizontalSwipe.current === null) {
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 5) {
+        isHorizontalSwipe.current = true;
+      } else if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 5) {
+        isHorizontalSwipe.current = false;
+        isDragging.current = false;
+      }
+    }
+
+    if (isHorizontalSwipe.current) {
+      currentX.current = dx;
+      if (cardContentRef.current) {
+        cardContentRef.current.style.transform = `translateX(${dx}px)`;
+      }
+
+      if (archiveBgRef.current && deleteBgRef.current) {
+        if (dx > 0) {
+          archiveBgRef.current.style.opacity = Math.min(dx / SWIPE_THRESHOLD, 1).toString();
+          deleteBgRef.current.style.opacity = "0";
+        } else {
+          archiveBgRef.current.style.opacity = "0";
+          deleteBgRef.current.style.opacity = Math.min(Math.abs(dx) / SWIPE_THRESHOLD, 1).toString();
         }
-      }}
-      index={index}
-      enableTilt
-      enableHoverLift
-      onPointerLeave={handlePointerLeave}
-    >
+      }
+    }
+  }, []);
+
+  const handlePointerEnd = useCallback((e: React.PointerEvent) => {
+    if (!isDragging.current) return;
+    isDragging.current = false;
+    e.currentTarget.releasePointerCapture(e.pointerId);
+
+    if (cardContentRef.current) {
+      cardContentRef.current.style.transition = "transform 0.25s cubic-bezier(.2,.8,.2,1), opacity 0.25s cubic-bezier(.2,.8,.2,1)";
+
+      if (currentX.current > SWIPE_THRESHOLD) {
+        cardContentRef.current.style.transform = "translateX(120%)";
+        cardContentRef.current.style.opacity = "0";
+        setTimeout(() => {
+          onUpdate(note.id, { is_archived: !note.is_archived });
+        }, 250);
+      } else if (currentX.current < -SWIPE_THRESHOLD) {
+        cardContentRef.current.style.transform = "translateX(-120%)";
+        setTimeout(() => {
+          setShowDeleteConfirm(true);
+        }, 250);
+      } else {
+        cardContentRef.current.style.transform = "translateX(0)";
+        currentX.current = 0;
+        if (archiveBgRef.current) archiveBgRef.current.style.opacity = "0";
+        if (deleteBgRef.current) deleteBgRef.current.style.opacity = "0";
+      }
+    }
+  }, [note.id, note.is_archived, onUpdate]);
+
+  const cancelDelete = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    setShowDeleteConfirm(false);
+    if (cardContentRef.current) {
+      cardContentRef.current.style.transform = `translateX(0)`;
+      currentX.current = 0;
+      if (archiveBgRef.current) archiveBgRef.current.style.opacity = "0";
+      if (deleteBgRef.current) deleteBgRef.current.style.opacity = "0";
+    }
+  }, []);
+
+  return (
+    <div className={cn("note-wrapper relative overflow-hidden rounded-[20px] touch-pan-y group/swipe", compact && "h-full")} ref={wrapperRef}>
+      {showDeleteConfirm && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-destructive/95 backdrop-blur-md text-destructive-foreground animate-in fade-in duration-200 rounded-[inherit]">
+          <p className="font-semibold mb-3">Delete this note?</p>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" onClick={cancelDelete}>Cancel</Button>
+            <Button variant="destructive" className="bg-red-700 hover:bg-red-800" size="sm" onClick={() => onDelete(note.id)}>Delete</Button>
+          </div>
+        </div>
+      )}
+
+      {/* Backgrounds */}
+      <div 
+        ref={archiveBgRef}
+        className="swipe-bg archive-bg absolute inset-0 bg-emerald-500/80 flex items-center px-6 justify-start rounded-[inherit] transition-opacity duration-200"
+        style={{ opacity: 0 }}
+      >
+        <Archive className="text-white h-6 w-6" />
+      </div>
+      <div 
+        ref={deleteBgRef}
+        className="swipe-bg delete-bg absolute inset-0 bg-destructive/80 flex items-center px-6 justify-end rounded-[inherit] transition-opacity duration-200"
+        style={{ opacity: 0 }}
+      >
+        <Trash2 className="text-white h-6 w-6" />
+      </div>
+
+      <div
+        ref={cardContentRef}
+        className={cn("note-card relative w-full will-change-transform z-10 rounded-[inherit]", compact && "h-full")}
+        style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+      >
+        <GlassCard
+          className={cn("glass-surface group relative overflow-hidden h-full w-full")}
+          onClick={handleClick as any}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEndOrCancel}
+          onTouchMove={handleTouchMove}
+          onTouchCancel={handleTouchEndOrCancel}
+          onContextMenu={(e) => {
+            if (isTouchDevice.current) {
+              e.preventDefault();
+            }
+          }}
+          index={index}
+          enableTilt
+          enableHoverLift
+          onPointerLeave={handlePointerLeave}
+        >
       {isShared && (
         <div className="absolute top-3 right-3 z-10">
           <div className="glass-button rounded-full p-1.5">
@@ -207,7 +352,9 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
           </>
         )}
       </motion.div>
-    </GlassCard>
+        </GlassCard>
+      </div>
+    </div>
   );
 });
 NoteCard.displayName = "NoteCard";

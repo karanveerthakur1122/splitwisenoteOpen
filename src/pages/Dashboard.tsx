@@ -80,10 +80,10 @@ const Dashboard = () => {
 
   // Determine which notes to fetch via useNotes hook (although useNotes only toggles is_archived currently)
   // For 'trash', we will mock an empty array since physical delete is used globally right now.
-  const filteredPinned = activeSection === "all" || activeSection === "pinned" ? pinnedNotes : [];
+  const filteredPinned = (activeSection === "all" || activeSection === "pinned" || activeSection === "archived") ? pinnedNotes : [];
   
   const filteredOther = activeSection === "all" ? otherNotes
-    : activeSection === "archived" ? [/* handle archives separately or via useNotes */]
+    : activeSection === "archived" ? otherNotes
     : activeSection === "pinned" ? [] 
     : activeSection === "trash" ? trashedNotes
     : activeSection === "settings" ? []
