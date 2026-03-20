@@ -1,73 +1,59 @@
-# Welcome to your Lovable project
+# KeepBillNotes
 
-## Project info
+A modern, real-time collaborative note-taking and bill-splitting application built with a stunning glassmorphism UI.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+![KeepBillNotes](https://img.shields.io/badge/Status-Active-success) ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB) ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?logo=supabase&logoColor=white) ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?logo=tailwind-css&logoColor=white)
 
-## How can I edit this code?
+## ✨ Features
 
-There are several ways of editing your application.
+- **Beautiful Glassmorphism UI**: A sleek, modern user interface with translucent cards, custom themes (dark/light), and buttery-smooth gestures powered by `framer-motion`.
+- **Note Management**: Create, edit, pin, archive, and delete notes. Includes both a compact masonry grid and listed views.
+- **Built-in Expense Splitting**: Add bills directly inside your notes! Track items, assign participants, manage balances, and automatically generate minimum-transaction settlement plans.
+- **Real-Time Collaboration**: Share notes with others using email invites or shareable links (Viewer/Editor permissions). See who is currently viewing the note and watch live typing indicators.
+- **Offline & PWA Support**: Built with `Dexie.js` for IndexedDB offline caching and packaged as a Progressive Web App so you can install it on your devices natively.
+- **Secure Authentication**: User management, session handling, and Row Level Security (RLS) policies powered entirely by Supabase.
 
-**Use Lovable**
+## 🛠️ Tech Stack
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+- **Frontend Core**: [React 18](https://react.dev/), [Vite](https://vitejs.dev/), [TypeScript](https://www.typescriptlang.org/)
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/) & [Shadcn UI](https://ui.shadcn.com/)
+- **Animations**: [Framer Motion](https://www.framer.com/motion/)
+- **Backend & Realtime**: [Supabase](https://supabase.com/) (PostgreSQL, Auth, Realtime presence, channels)
+- **State Management**: [Zustand](https://github.com/pmndrs/zustand) (Expenses) & [React Query](https://tanstack.com/query/latest) (Server state)
+- **Local Storage**: [Dexie.js](https://dexie.org/)
 
-Changes made via Lovable will be committed automatically to this repo.
+## 🚀 Getting Started
 
-**Use your preferred IDE**
+To run this project locally, you will need **Node.js** and **npm** installed. You will also need your own Supabase project to hook into the environment variables.
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### 1. Clone the repository
+```bash
+git clone https://github.com/karanveerthakur1122/keepbillnotes.git
+cd keepbillnotes
+```
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+### 2. Install dependencies
+```bash
+npm install
+```
 
-Follow these steps:
+### 3. Environment Setup
+Rename `.env.example` to `.env` (or `.env.local`) and fill in your Supabase credentials.
+```env
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+### 4. Start the Development Server
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Your app should now be running locally on `http://localhost:8080` (or whichever port Vite successfully binds to).
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## 🤝 Contributing
+Contributions, issues, and feature requests are welcome!
+Feel free to check out the [issues page](https://github.com/karanveerthakur1122/keepbillnotes/issues) if you have any suggestions.
 
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## 📝 License
+This project is open-source and available under the standard MIT License.
