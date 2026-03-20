@@ -273,7 +273,7 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
   return (
     <>
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className={cn("sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0", colorClass)}>
+      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0">
         <motion.div
           className="flex flex-col flex-1 overflow-hidden"
           style={{
