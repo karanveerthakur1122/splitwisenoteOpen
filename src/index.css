@@ -282,7 +282,7 @@
     box-shadow:
       0 4px 16px rgba(0, 0, 0, 0.2),
       inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    transition: transform 120ms cubic-bezier(.2,.8,.2,1), background 150ms ease, box-shadow 150ms ease;
+    transition: transform 100ms cubic-bezier(.2,.8,.2,1), background 100ms ease, box-shadow 100ms ease;
     will-change: transform;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
