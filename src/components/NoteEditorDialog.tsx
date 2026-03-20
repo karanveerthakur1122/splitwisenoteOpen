@@ -269,26 +269,11 @@ const NoteEditorDialog = ({ note, open, onOpenChange, onUpdate, onDelete, onShar
   if (!note) return null;
 
   const isOwner = note.user_id === user?.id;
-  const noteColorTint: Record<string, string> = {
-    default: "",
-    coral: "bg-note-coral/30",
-    peach: "bg-note-peach/30",
-    sand: "bg-note-sand/30",
-    mint: "bg-note-mint/30",
-    sage: "bg-note-sage/30",
-    fog: "bg-note-fog/30",
-    storm: "bg-note-storm/30",
-    dusk: "bg-note-dusk/30",
-    blossom: "bg-note-blossom/30",
-    clay: "bg-note-clay/30",
-    chalk: "bg-note-chalk/30",
-  };
-  const colorClass = noteColorTint[note.color] || "";
   const typingUsers = presenceUsers.filter((u) => u.isTyping);
   return (
     <>
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className={cn("sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0", colorClass)}>
+      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="sm:max-w-lg max-h-[85vh] flex flex-col overflow-hidden p-0">
         <motion.div
           className="flex flex-col flex-1 overflow-hidden"
           style={{

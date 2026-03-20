@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useTransform, animate, useDragControls } from "framer-motion";
+import { useCallback, useRef, useState } from "react";
+import { motion, useSpring, useTransform, animate, useDragControls } from "framer-motion";
 import { StickyNote, LogOut, Archive, Star, Users, X, Menu, Trash2, Settings, CodeSquare } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SPRING } from "@/hooks/useGestureSpring";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
-const EDGE_ZONE = 20;
 const DRAWER_WIDTH = 280;
-const OPEN_THRESHOLD = 80;
 
 interface EdgeSwipeDrawerProps {
   onNavigate?: (section: string) => void;
@@ -19,23 +17,30 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
   const { user, signOut } = useAuth();
   const reducedMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(false);
-  const drawerX = useMotionValue(-DRAWER_WIDTH);
-  const overlayOpacity = useTransform(drawerX, [-DRAWER_WIDTH, 0], [0, 0.6]);
-
-  // Stable open/close refs to avoid stale closures in touch handlers
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
 
+  // Spring-driven drawer position for natural deceleration
+  const drawerX = useSpring(-DRAWER_WIDTH, {
+    stiffness: 400,
+    damping: 35,
+    mass: 0.8,
+  });
+  const overlayOpacity = useTransform(drawerX, [-DRAWER_WIDTH, 0], [0, 0.6]);
+
   const openDrawer = useCallback(() => {
     setIsOpen(true);
-    animate(drawerX, 0, { type: "spring", ...SPRING.panel });
+    drawerX.set(0);
   }, [drawerX]);
 
   const closeDrawer = useCallback(() => {
-    animate(drawerX, -DRAWER_WIDTH, {
-      type: "spring",
-      ...SPRING.panel,
-      onComplete: () => setIsOpen(false),
+    drawerX.set(-DRAWER_WIDTH);
+    // Wait for spring to settle
+    const unsub = drawerX.on("change", (v) => {
+      if (v < -DRAWER_WIDTH + 5) {
+        setIsOpen(false);
+        unsub();
+      }
     });
   }, [drawerX]);
 
@@ -71,11 +76,12 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
 
   return (
     <>
-      {/* Overlay — always mounted, driven by motion value */}
+      {/* Overlay */}
       <motion.div
         className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm"
         style={{ opacity: overlayOpacity, pointerEvents: isOpen ? "auto" : "none" }}
         onClick={closeDrawer}
+        transition={{ duration: 0.2 }}
       />
 
       {/* Drawer panel */}
@@ -90,13 +96,10 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
         dragControls={dragControls}
         dragListener={isOpen}
         dragConstraints={{ left: -DRAWER_WIDTH, right: 0 }}
-        dragElastic={0.08}
+        dragElastic={0.12}
         onDragEnd={handleDragEnd}
       >
-        {/* Glass background */}
         <div className="absolute inset-0 glass-modal" />
-
-        {/* Right edge drag handle */}
         <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-10 rounded-l-full bg-foreground/10" />
 
         {/* User profile */}
@@ -123,9 +126,9 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
           </div>
         </div>
 
-        {/* Navigation items */}
+        {/* Navigation */}
         <div className="relative z-10 flex-1 p-3 space-y-0.5 overflow-y-auto">
-          {navItems.map((item, i) => {
+          {navItems.map((item) => {
             const active = activeSection === item.id;
             return (
               <motion.button
@@ -154,7 +157,7 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
           })}
         </div>
 
-        {/* Sign out and Developer Footer */}
+        {/* Footer */}
         <div className="relative z-10 p-3 border-t border-white/8 space-y-1">
           <motion.button
             onClick={() => { signOut(); closeDrawer(); }}
@@ -165,7 +168,6 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
             <span>Sign out</span>
           </motion.button>
           
-          {/* Developer Profile Section */}
           <a
             href="https://github.com/karanveerthakur1122"
             target="_blank"
@@ -181,15 +183,15 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
         </div>
       </motion.nav>
 
-      {/* Invisible edge swipe trigger */}
+      {/* Edge swipe trigger */}
       {!isOpen && (
-        <div 
+        <div
           className="fixed left-0 top-0 bottom-0 w-8 z-40 touch-none"
           onPointerDown={(e) => dragControls.start(e)}
         />
       )}
 
-      {/* Floating menu trigger (always visible when closed) */}
+      {/* Menu button */}
       {!isOpen && (
         <motion.button
           className="fixed top-[22px] left-4 z-40 glass-button p-2 rounded-full flex"
