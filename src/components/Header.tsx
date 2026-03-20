@@ -1,5 +1,5 @@
-import { StickyNote, Search, LogOut, LayoutGrid, Columns3 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useRef, useCallback, useEffect, useState } from "react";
+import { Search, LogOut, LayoutGrid, Columns3 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -23,6 +23,26 @@ interface HeaderProps {
 
 const Header = ({ searchQuery, onSearchChange, onCreateNote, layoutMode, onToggleLayout }: HeaderProps) => {
   const { user, signOut } = useAuth();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [localQuery, setLocalQuery] = useState(searchQuery);
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+
+  // Sync external → local when parent resets
+  useEffect(() => {
+    setLocalQuery(searchQuery);
+  }, [searchQuery]);
+
+  const handleSearchInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setLocalQuery(val);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => onSearchChange(val), 150);
+  }, [onSearchChange]);
+
+  useEffect(() => {
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, []);
+
   const initials = user?.user_metadata?.full_name
     ?.split(" ")
     .map((n: string) => n[0])
@@ -32,29 +52,26 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote, layoutMode, onToggl
   return (
     <header className="sticky top-0 z-30 mx-3 mt-3 md:mx-6 md:mt-4">
       <div className="glass-elevated flex h-[60px] items-center gap-2 sm:gap-3 px-3 sm:px-5 rounded-[20px] pl-14 sm:pl-16">
-        {/* + Create Note button */}
         {onCreateNote && <CreateNote onCreateNote={onCreateNote} />}
 
-        {/* Search bar - takes remaining space */}
         <div className="flex-1 min-w-0">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
+              ref={inputRef}
               type="text"
               placeholder="Search notes..."
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
+              value={localQuery}
+              onChange={handleSearchInput}
               className="glass-input w-full h-9 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none"
             />
           </div>
         </div>
 
-        {/* Right side actions */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          {/* Layout toggle */}
           <button
             onClick={onToggleLayout}
-            className="glass-button rounded-full p-2 outline-none w-9 h-9 flex items-center justify-center transition-transform duration-200 hover:bg-white/10"
+            className="glass-button rounded-full p-2 outline-none w-9 h-9 flex items-center justify-center"
             title={layoutMode === "card" ? "Switch to grid view" : "Switch to card view"}
           >
             {layoutMode === "card" ? (

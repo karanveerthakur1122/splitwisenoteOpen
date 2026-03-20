@@ -37,7 +37,6 @@ export function useRealtimeNote({ noteId, onRemoteUpdate }: UseRealtimeNoteOptio
   const [presenceUsers, setPresenceUsers] = useState<PresenceUser[]>([]);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
-  // Subscribe to DB changes on this note
   useEffect(() => {
     if (!noteId || !user) return;
 
@@ -52,8 +51,6 @@ export function useRealtimeNote({ noteId, onRemoteUpdate }: UseRealtimeNoteOptio
           filter: `id=eq.${noteId}`,
         },
         (payload) => {
-          // Only apply if change came from another user
-          // We use updated_at as a proxy - if it matches what we just sent, skip
           const newData = payload.new as Note;
           onRemoteUpdate(newData);
         }
@@ -119,10 +116,19 @@ export function useRealtimeNote({ noteId, onRemoteUpdate }: UseRealtimeNoteOptio
 }
 
 /**
- * Hook to subscribe to all notes changes for the grid view
+ * Hook to subscribe to all notes + collaborator changes for the grid view.
+ * Debounces rapid-fire changes (300ms) and listens to both tables.
  */
 export function useRealtimeNotesList(onNotesChange: () => void) {
   const { user } = useAuth();
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+
+  const debouncedChange = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      onNotesChange();
+    }, 300);
+  }, [onNotesChange]);
 
   useEffect(() => {
     if (!user) return;
@@ -131,19 +137,19 @@ export function useRealtimeNotesList(onNotesChange: () => void) {
       .channel("notes-list")
       .on(
         "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "notes",
-        },
-        () => {
-          onNotesChange();
-        }
+        { event: "*", schema: "public", table: "notes" },
+        debouncedChange
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "note_collaborators" },
+        debouncedChange
       )
       .subscribe();
 
     return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
       channel.unsubscribe();
     };
-  }, [user, onNotesChange]);
+  }, [user, debouncedChange]);
 }

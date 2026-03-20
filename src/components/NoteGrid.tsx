@@ -35,6 +35,14 @@ function useProgressiveRender<T>(items: T[], batchSize = BATCH_SIZE) {
 
   useEffect(() => {
     if (visibleCount >= items.length) return;
+    // Use requestIdleCallback when available so batch rendering
+    // doesn't compete with gesture animations on the main thread
+    if (typeof requestIdleCallback !== "undefined") {
+      const id = requestIdleCallback(() => {
+        setVisibleCount((prev) => Math.min(prev + batchSize, items.length));
+      });
+      return () => cancelIdleCallback(id);
+    }
     const raf = requestAnimationFrame(() => {
       setVisibleCount((prev) => Math.min(prev + batchSize, items.length));
     });
@@ -45,34 +53,26 @@ function useProgressiveRender<T>(items: T[], batchSize = BATCH_SIZE) {
 }
 
 const NoteSkeletonCard = () => (
-  <motion.div
-    className="glass-elevated rounded-xl p-4 space-y-3"
-    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-    animate={{ opacity: 1, y: 0, scale: 1 }}
-    exit={{ opacity: 0, scale: 0.95 }}
-    transition={{ type: "spring", stiffness: 400, damping: 25 }}
-  >
+  <div className="glass-elevated rounded-xl p-4 space-y-3 animate-pulse">
     <Skeleton className="h-5 w-3/4" />
     <Skeleton className="h-3 w-full" />
     <Skeleton className="h-3 w-5/6" />
     <Skeleton className="h-3 w-2/3" />
-  </motion.div>
+  </div>
 );
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.05
-    }
+    transition: { staggerChildren: 0.04 }
   }
 };
 
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20, scale: 0.95 },
+  hidden: { opacity: 0, y: 16, scale: 0.97 },
   show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 300, damping: 24 } },
-  exit: { opacity: 0, scale: 0.9, transition: { duration: 0.2 } }
+  exit: { opacity: 0, scale: 0.95, transition: { duration: 0.15 } }
 };
 
 const CARD_COLUMNS = "columns-1 sm:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 gap-4 space-y-4";
@@ -103,23 +103,22 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
   }
 
   const renderGrid = (notes: Note[], indexOffset = 0) => (
-    <motion.div 
+    <motion.div
       className={isGrid ? GRID_CSS : CARD_COLUMNS}
       variants={containerVariants}
       initial="hidden"
       animate="show"
     >
-      <AnimatePresence mode="popLayout">
+      <AnimatePresence mode="sync">
         {notes.map((note, i) => (
-          <motion.div 
-            key={note.id} 
-            layoutId={note.id}
+          <motion.div
+            key={note.id}
             className={cn(
               !isGrid && "break-inside-avoid",
               isGrid && "h-[160px]"
             )}
             variants={itemVariants}
-            layout
+            layout={false}
           >
             <NoteCard
               note={note}
