@@ -1,4 +1,4 @@
-const CACHE_NAME = "expense-notes-v2";
+const CACHE_NAME = "expense-notes-v3";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -7,6 +7,17 @@ const APP_SHELL = [
   "/pwa-icon-192.png",
   "/pwa-icon-512.png",
 ];
+
+// Extensions worth caching (hashed Vite assets, fonts, images)
+const CACHEABLE_EXTENSIONS = [
+  ".js", ".css", ".html",
+  ".woff", ".woff2", ".ttf", ".otf",
+  ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".gif",
+];
+
+function isCacheable(pathname) {
+  return CACHEABLE_EXTENSIONS.some((ext) => pathname.endsWith(ext));
+}
 
 // Install: cache app shell
 self.addEventListener("install", (event) => {
@@ -34,6 +45,23 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (url.pathname.startsWith("/~oauth")) return;
 
+  // Google Fonts: cache-first (fonts rarely change)
+  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
   // Supabase API: network-first with cache fallback
   if (url.hostname.includes("supabase.co")) {
     event.respondWith(
@@ -57,12 +85,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App shell & assets: cache-first
+  // App shell & assets: cache-first for all cacheable extensions
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((response) => {
-        if (response.ok && (url.pathname.endsWith(".js") || url.pathname.endsWith(".css") || url.pathname.endsWith(".html") || url.pathname === "/")) {
+        if (response.ok && isCacheable(url.pathname)) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }

@@ -19,13 +19,16 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
+    target: "es2020",
+    cssCodeSplit: true,
     rollupOptions: {
       output: {
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-motion': ['framer-motion'],
           'vendor-ui': ['lucide-react', 'sonner', 'clsx', 'tailwind-merge'],
-          'vendor-db': ['@supabase/supabase-js']
+          'vendor-db': ['@supabase/supabase-js', 'dexie'],
+          'vendor-query': ['@tanstack/react-query'],
         }
       }
     }
