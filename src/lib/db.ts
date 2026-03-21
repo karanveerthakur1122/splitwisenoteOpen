@@ -67,11 +67,14 @@ class AppDatabase extends Dexie {
 
 export const db = new AppDatabase();
 
-// Helper: cache notes from server
+// Helper: cache notes from server (clear-and-replace to avoid stale entries)
 export async function cacheNotes(notes: LocalNote[]) {
-  await db.notes.bulkPut(
-    notes.map((n) => ({ ...n, _localVersion: 0, _synced: true }))
-  );
+  await db.transaction("rw", db.notes, async () => {
+    await db.notes.clear();
+    await db.notes.bulkPut(
+      notes.map((n) => ({ ...n, _localVersion: 0, _synced: true }))
+    );
+  });
 }
 
 // Helper: get cached notes
