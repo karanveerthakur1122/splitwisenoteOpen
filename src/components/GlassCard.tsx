@@ -101,7 +101,7 @@ const GlassCard = memo(({
           : undefined
       }
       whileTap={{ scale: 0.97, transition: { type: "spring", ...SPRING.tap } }}
-      onPointerMove={isHovering ? handlePointerMove : undefined}
+      onPointerMove={handlePointerMove}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeaveInternal}
       onClick={onClick}

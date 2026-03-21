@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { motion, useSpring, useTransform, animate, useDragControls } from "framer-motion";
+import { motion, useMotionValue, useTransform, animate, useDragControls } from "framer-motion";
 import { StickyNote, LogOut, Archive, Star, Users, X, Menu, Trash2, Settings, CodeSquare } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -7,6 +7,7 @@ import { SPRING } from "@/hooks/useGestureSpring";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const DRAWER_WIDTH = 280;
+const SPRING_CONFIG = { stiffness: 400, damping: 35, mass: 0.8 };
 
 interface EdgeSwipeDrawerProps {
   onNavigate?: (section: string) => void;
@@ -17,30 +18,19 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
   const { user, signOut } = useAuth();
   const reducedMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(false);
-  const isOpenRef = useRef(isOpen);
-  isOpenRef.current = isOpen;
 
-  // Spring-driven drawer position for natural deceleration
-  const drawerX = useSpring(-DRAWER_WIDTH, {
-    stiffness: 400,
-    damping: 35,
-    mass: 0.8,
-  });
+  // Use useMotionValue instead of useSpring to avoid continuous computation when idle
+  const drawerX = useMotionValue(-DRAWER_WIDTH);
   const overlayOpacity = useTransform(drawerX, [-DRAWER_WIDTH, 0], [0, 0.6]);
 
   const openDrawer = useCallback(() => {
     setIsOpen(true);
-    drawerX.set(0);
+    animate(drawerX, 0, { type: "spring", ...SPRING_CONFIG });
   }, [drawerX]);
 
   const closeDrawer = useCallback(() => {
-    drawerX.set(-DRAWER_WIDTH);
-    // Wait for spring to settle
-    const unsub = drawerX.on("change", (v) => {
-      if (v < -DRAWER_WIDTH + 5) {
-        setIsOpen(false);
-        unsub();
-      }
+    animate(drawerX, -DRAWER_WIDTH, { type: "spring", ...SPRING_CONFIG }).then(() => {
+      setIsOpen(false);
     });
   }, [drawerX]);
 
@@ -81,7 +71,6 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
         className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm"
         style={{ opacity: overlayOpacity, pointerEvents: isOpen ? "auto" : "none" }}
         onClick={closeDrawer}
-        transition={{ duration: 0.2 }}
       />
 
       {/* Drawer panel */}

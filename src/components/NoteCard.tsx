@@ -296,9 +296,9 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
             {note.content.slice(0, 180)}
           </p>
         )}
-        {note.labels.length > 0 && (
+        {note.labels.filter(l => !l.startsWith("_")).length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-3">
-            {note.labels.map((label) => (
+            {note.labels.filter(l => !l.startsWith("_")).map((label) => (
               <span
                 key={label}
                 className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-foreground/70 border border-white/10"
@@ -323,30 +323,32 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
           y: hovered ? 0 : 8,
           pointerEvents: hovered ? "auto" : "none",
         }}
-        transition={{ type: "spring", stiffness: 500, damping: 30, mass: 0.5 }}
+        transition={{ type: "spring", stiffness: 400, damping: 30, mass: 0.5 }}
         onClick={(e) => e.stopPropagation()}
         onPointerEnter={handlePointerEnter}
       >
-        {isOwner && (
+        {isTrashView ? (
+          isOwner && (
+            <>
+              <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-emerald-500 hover:text-emerald-400 hover:bg-emerald-500/10 ml-auto"
+                onClick={(e) => { e.stopPropagation(); onRestore?.(note.id); }} title="Restore">
+                <ArchiveRestore className="h-3.5 w-3.5" />
+              </GlassIconButton>
+              <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-red-400 hover:bg-destructive/10"
+                onClick={(e) => { e.stopPropagation(); onDelete(note.id); }} title="Permanently Delete">
+                <Trash2 className="h-3.5 w-3.5" />
+              </GlassIconButton>
+            </>
+          )
+        ) : (
           <>
-            {isTrashView ? (
+            <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
+              onClick={(e) => { e.stopPropagation(); onUpdate(note.id, { is_pinned: !note.is_pinned }); }}
+              title={note.is_pinned ? "Unpin" : "Pin"}>
+              <Pin className="h-3.5 w-3.5" fill={note.is_pinned ? "currentColor" : "none"} />
+            </GlassIconButton>
+            {isOwner && (
               <>
-                <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-emerald-500 hover:text-emerald-400 hover:bg-emerald-500/10 ml-auto"
-                  onClick={(e) => { e.stopPropagation(); onRestore?.(note.id); }} title="Restore">
-                  <ArchiveRestore className="h-3.5 w-3.5" />
-                </GlassIconButton>
-                <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-red-400 hover:bg-destructive/10"
-                  onClick={(e) => { e.stopPropagation(); onDelete(note.id); }} title="Permanently Delete">
-                  <Trash2 className="h-3.5 w-3.5" />
-                </GlassIconButton>
-              </>
-            ) : (
-              <>
-                <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
-                  onClick={(e) => { e.stopPropagation(); onUpdate(note.id, { is_pinned: !note.is_pinned }); }}
-                  title={note.is_pinned ? "Unpin" : "Pin"}>
-                  <Pin className="h-3.5 w-3.5" fill={note.is_pinned ? "currentColor" : "none"} />
-                </GlassIconButton>
                 <GlassIconButton variant="ghost" size="icon" className="h-7 w-7 text-foreground/70 hover:text-foreground hover:bg-white/10"
                   onClick={(e) => { e.stopPropagation(); onShare?.(note); }} title="Share">
                   <UserPlus className="h-3.5 w-3.5" />
