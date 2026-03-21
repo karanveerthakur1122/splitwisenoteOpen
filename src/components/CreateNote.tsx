@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Pin } from "lucide-react";
+import { Plus, Pin, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,7 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [isPinned, setIsPinned] = useState(false);
+  const [saving, setSaving] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -24,11 +25,20 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
   contentRef.current = content;
   isPinnedRef.current = isPinned;
 
+  const savingRef = useRef(false);
+  savingRef.current = saving;
+
   const closeAndSave = useCallback(async () => {
+    if (savingRef.current) return;
     const t = titleRef.current.trim();
     const c = contentRef.current.trim();
     if (t || c) {
-      await onCreateNote({ title: titleRef.current, content: contentRef.current, color: "default", is_pinned: isPinnedRef.current, is_checklist: false });
+      setSaving(true);
+      try {
+        await onCreateNote({ title: titleRef.current, content: contentRef.current, color: "default", is_pinned: isPinnedRef.current, is_checklist: false });
+      } finally {
+        setSaving(false);
+      }
     }
     setTitle("");
     setContent("");
@@ -51,6 +61,7 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
   }, [expanded, closeAndSave]);
 
   const handleCancel = () => {
+    if (saving) return;
     setTitle("");
     setContent("");
     setIsPinned(false);
@@ -62,7 +73,7 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
       {/* Backdrop overlay */}
       <div
         className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]"
-        onClick={closeAndSave}
+        onClick={saving ? undefined : closeAndSave}
       />
 
       <div
@@ -110,15 +121,18 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
           <div className="flex items-center justify-between pt-2 border-t border-white/5">
             <button
               onClick={handleCancel}
-              className="glass-button px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+              disabled={saving}
+              className="glass-button px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:pointer-events-none"
             >
               Cancel
             </button>
             <button
               onClick={closeAndSave}
-              className="glass-button px-4 py-1.5 text-sm font-medium text-foreground bg-primary/20 hover:bg-primary/30"
+              disabled={saving}
+              className="glass-button px-4 py-1.5 text-sm font-medium text-foreground bg-primary/20 hover:bg-primary/30 disabled:opacity-70 disabled:pointer-events-none flex items-center gap-2"
             >
-              Save
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {saving ? "Saving..." : "Save"}
             </button>
           </div>
         </div>

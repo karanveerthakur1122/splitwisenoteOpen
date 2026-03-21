@@ -15,6 +15,7 @@ interface NoteGridProps {
   onDelete: (id: string) => Promise<void>;
   onRestore?: (id: string) => Promise<void>;
   isTrashView?: boolean;
+  isArchiveView?: boolean;
   onClickNote: (note: Note) => void;
   onShare?: (note: Note) => void;
   loading: boolean;
@@ -78,7 +79,7 @@ const itemVariants: Variants = {
 const CARD_COLUMNS = "columns-1 sm:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 gap-4 space-y-4";
 const GRID_CSS = "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3";
 
-const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onRestore, isTrashView = false, onClickNote, onShare, loading, isCreating = false, expensesByNote = {}, profileMap = {}, layoutMode = "card" }: NoteGridProps) => {
+const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, onDelete, onRestore, isTrashView = false, isArchiveView = false, onClickNote, onShare, loading, isCreating = false, expensesByNote = {}, profileMap = {}, layoutMode = "card" }: NoteGridProps) => {
   const visibleOther = useProgressiveRender(otherNotes);
   const visibleShared = useProgressiveRender(sharedNotes);
   const isGrid = layoutMode === "grid";
@@ -126,6 +127,7 @@ const NoteGrid = memo(({ pinnedNotes, otherNotes, sharedNotes = [], onUpdate, on
               onDelete={onDelete}
               onRestore={onRestore}
               isTrashView={isTrashView}
+              isArchiveView={isArchiveView}
               onClick={onClickNote}
               onShare={onShare}
               expenses={expensesByNote[note.id] || []}

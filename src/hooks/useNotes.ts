@@ -133,6 +133,14 @@ export const useNotes = (showArchived = false) => {
       toast.error("Failed to update note");
       return;
     }
+
+    // Show feedback toasts for common actions
+    if (updates.is_archived !== undefined) {
+      toast.success(updates.is_archived ? "Note archived" : "Note unarchived");
+    }
+    if (updates.is_pinned !== undefined) {
+      toast.success(updates.is_pinned ? "Note pinned" : "Note unpinned");
+    }
   };
 
   const deleteNote = async (id: string, hardDelete = false) => {
@@ -142,12 +150,20 @@ export const useNotes = (showArchived = false) => {
         await db.notes.delete(id);
       } catch {}
 
+      // Delete expenses first — this lets the audit trigger fire while
+      // the note row still exists, avoiding a FK violation (409 Conflict).
+      await supabase.from("expenses").delete().eq("note_id", id);
+      // Now clear out the audit trail so nothing references the note.
+      await supabase.from("expense_audits").delete().eq("note_id", id);
+      // Finally delete the note itself.
       const { error } = await supabase.from("notes").delete().eq("id", id);
       if (error) {
         toast.error("Failed to permanently delete note");
+        await fetchNotes(); // Re-sync on failure
         return;
       }
       toast.success("Note permanently deleted");
+      await fetchNotes(); // Re-sync to ensure consistency
     } else {
       // Soft Delete: Append "_trashed_" label
       const noteToTrash = notes.find((n) => n.id === id);

@@ -17,10 +17,30 @@ import { useLayoutMode } from "@/hooks/useLayoutMode";
 const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
 const ShareDialog = lazy(() => import("@/components/ShareDialog"));
 
+const VALID_SECTIONS = new Set(["all", "pinned", "shared", "archived", "trash", "settings"]);
+
+function getSectionFromHash(): string {
+  const hash = window.location.hash.replace("#", "");
+  return VALID_SECTIONS.has(hash) ? hash : "all";
+}
+
 const Dashboard = () => {
   useParallaxBackground();
   const { user } = useAuth();
-  const [activeSection, setActiveSection] = useState("all");
+  const [activeSection, setActiveSectionRaw] = useState(getSectionFromHash);
+
+  // Keep URL hash in sync when navigating
+  const setActiveSection = useCallback((section: string) => {
+    setActiveSectionRaw(section);
+    window.location.hash = section === "all" ? "" : section;
+  }, []);
+
+  // Handle browser back/forward
+  useEffect(() => {
+    const onHashChange = () => setActiveSectionRaw(getSectionFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
   const { mode: layoutMode, toggle: toggleLayout } = useLayoutMode();
 
   const {
@@ -123,6 +143,7 @@ const Dashboard = () => {
                 onDelete={(id) => deleteNote(id, activeSection === "trash")}
                 onRestore={restoreNote}
                 isTrashView={activeSection === "trash"}
+                isArchiveView={activeSection === "archived"}
                 onClickNote={setEditingNote}
                 onShare={setSharingNote}
                 loading={loading}

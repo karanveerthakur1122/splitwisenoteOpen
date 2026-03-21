@@ -1,6 +1,6 @@
 import { useState, memo, useCallback, useRef } from "react";
 import { motion } from "framer-motion";
-import { Pin, Trash2, Archive, ArchiveRestore, UserPlus, Users } from "lucide-react";
+import { Pin, Trash2, Archive, ArchiveRestore, UserPlus, Users, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/hooks/useNotes";
@@ -17,6 +17,7 @@ interface NoteCardProps {
   onDelete: (id: string) => Promise<void>;
   onRestore?: (id: string) => Promise<void>;
   isTrashView?: boolean;
+  isArchiveView?: boolean;
   onClick: (note: Note) => void;
   onShare?: (note: Note) => void;
   expenses?: Expense[];
@@ -41,7 +42,7 @@ const GlassIconButton = memo(({ children, className, ...props }: React.Component
 });
 GlassIconButton.displayName = "GlassIconButton";
 
-const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = false, onClick, onShare, expenses = [], profileMap = {}, index = 0, compact = false }: NoteCardProps) => {
+const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = false, isArchiveView = false, onClick, onShare, expenses = [], profileMap = {}, index = 0, compact = false }: NoteCardProps) => {
   const [hovered, setHovered] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -106,6 +107,11 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
     if (isLongPress.current) {
       isLongPress.current = false;
       return; 
+    }
+    // Bail if the click landed on a button/anchor — let the button's own handler run
+    const target = e?.target as HTMLElement | undefined;
+    if (target?.closest("button") || target?.closest("a")) {
+      return;
     }
     if (Math.abs(currentX.current) > 5) {
       e?.preventDefault();
@@ -178,10 +184,16 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
       cardContentRef.current.style.transition = "transform 0.25s cubic-bezier(.2,.8,.2,1), opacity 0.25s cubic-bezier(.2,.8,.2,1)";
 
       if (currentX.current > SWIPE_THRESHOLD) {
+        // RIGHT SWIPE action
         cardContentRef.current.style.transform = "translateX(120%)";
         cardContentRef.current.style.opacity = "0";
         setTimeout(() => {
-          onUpdate(note.id, { is_archived: !note.is_archived });
+          if (isTrashView) {
+            onRestore?.(note.id);
+          } else {
+            // Home: archive, Archive: unarchive
+            onUpdate(note.id, { is_archived: !note.is_archived });
+          }
           
           setTimeout(() => {
             if (cardContentRef.current && currentX.current !== 0) {
@@ -195,10 +207,19 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
           }, 300);
         }, 250);
       } else if (currentX.current < -SWIPE_THRESHOLD) {
+        // LEFT SWIPE action
         cardContentRef.current.style.transform = "translateX(-120%)";
-        setTimeout(() => {
-          setShowDeleteConfirm(true);
-        }, 250);
+        if (isTrashView) {
+          // In trash: left swipe = permanently delete (with confirmation)
+          setTimeout(() => {
+            setShowDeleteConfirm(true);
+          }, 250);
+        } else {
+          // Home/Archive: left swipe = move to trash (with confirmation)
+          setTimeout(() => {
+            setShowDeleteConfirm(true);
+          }, 250);
+        }
       } else {
         cardContentRef.current.style.transform = "translateX(0)";
         if (archiveBgRef.current) archiveBgRef.current.style.opacity = "0";
@@ -208,7 +229,7 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
         }, 10);
       }
     }
-  }, [note.id, note.is_archived, onUpdate]);
+  }, [note.id, note.is_archived, onUpdate, isTrashView, onRestore]);
 
   const cancelDelete = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -225,25 +246,31 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
     <div className={cn("note-wrapper relative overflow-hidden rounded-[20px] touch-pan-y group/swipe", compact && "h-full")} ref={wrapperRef}>
       {showDeleteConfirm && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-destructive/95 backdrop-blur-md text-destructive-foreground animate-in fade-in duration-200 rounded-[inherit]">
-          <p className="font-semibold mb-3">Delete this note?</p>
+          <p className="font-semibold mb-3">{isTrashView ? "Permanently delete this note?" : "Move to Trash?"}</p>
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={cancelDelete}>Cancel</Button>
-            <Button variant="destructive" className="bg-red-700 hover:bg-red-800" size="sm" onClick={() => onDelete(note.id)}>Delete</Button>
+            <Button variant="destructive" className="bg-red-700 hover:bg-red-800" size="sm" onClick={() => onDelete(note.id)}>
+              {isTrashView ? "Delete Forever" : "Delete"}
+            </Button>
           </div>
         </div>
       )}
 
-      {/* Backgrounds */}
+      {/* Right-swipe background */}
       <div 
         ref={archiveBgRef}
-        className="swipe-bg archive-bg absolute inset-0 bg-emerald-500/80 flex items-center px-6 justify-start rounded-[inherit] transition-opacity duration-200"
+        className={cn(
+          "swipe-bg absolute inset-0 flex items-center px-6 justify-start rounded-[inherit] transition-opacity duration-200",
+          isTrashView ? "bg-emerald-500/80" : isArchiveView ? "bg-blue-500/80" : "bg-emerald-500/80"
+        )}
         style={{ opacity: 0 }}
       >
-        <Archive className="text-white h-6 w-6" />
+        {isTrashView ? <Undo2 className="text-white h-6 w-6" /> : isArchiveView ? <ArchiveRestore className="text-white h-6 w-6" /> : <Archive className="text-white h-6 w-6" />}
       </div>
+      {/* Left-swipe background */}
       <div 
         ref={deleteBgRef}
-        className="swipe-bg delete-bg absolute inset-0 bg-destructive/80 flex items-center px-6 justify-end rounded-[inherit] transition-opacity duration-200"
+        className="swipe-bg absolute inset-0 bg-destructive/80 flex items-center px-6 justify-end rounded-[inherit] transition-opacity duration-200"
         style={{ opacity: 0 }}
       >
         <Trash2 className="text-white h-6 w-6" />
