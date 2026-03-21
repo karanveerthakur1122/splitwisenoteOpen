@@ -83,15 +83,13 @@ const Dashboard = () => {
   const filteredPinned = activeSection === "all" || activeSection === "pinned" ? pinnedNotes : [];
   
   const filteredOther = activeSection === "all" ? otherNotes
-    : activeSection === "archived" ? [/* handle archives separately or via useNotes */]
+    : activeSection === "archived" ? otherNotes
     : activeSection === "pinned" ? [] 
     : activeSection === "trash" ? trashedNotes
     : activeSection === "settings" ? []
     : otherNotes;
 
   const filteredShared = activeSection === "all" || activeSection === "shared" ? sharedWithMe : [];
-
-  const isUtilitySection = activeSection === "trash" || activeSection === "settings";
 
   return (
     <div className="min-h-screen glass-noise animate-in fade-in duration-500">
