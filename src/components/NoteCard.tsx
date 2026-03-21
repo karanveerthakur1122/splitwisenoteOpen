@@ -138,9 +138,9 @@ const NoteCard = memo(({ note, onUpdate, onDelete, onRestore, isTrashView = fals
             {note.content}
           </p>
         )}
-        {note.labels.length > 0 && (
+        {note.labels.filter(l => !l.startsWith("_")).length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-3">
-            {note.labels.map((label) => (
+            {note.labels.filter(l => !l.startsWith("_")).map((label) => (
               <span
                 key={label}
                 className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-foreground/70 border border-white/10"
