@@ -134,22 +134,8 @@ const Dashboard = () => {
             )}
           </>
         ) : (
-          <div className="flex flex-col animate-in fade-in zoom-in duration-300">
-             {activeSection === "settings" ? (
-               <div className="px-4 md:px-6">
-                 <Settings />
-               </div>
-             ) : (
-               <div className="flex flex-col items-center justify-center p-12 text-center">
-                  <div className="h-16 w-16 mb-6 rounded-full bg-white/5 flex items-center justify-center ring-1 ring-white/10">
-                     <span className="text-3xl opacity-50">⚙️</span>
-                  </div>
-                  <h2 className="text-xl font-display font-semibold mb-2">Utility</h2>
-                  <p className="text-muted-foreground max-w-sm">
-                     Settings and view configurations.
-                  </p>
-               </div>
-             )}
+          <div className="flex flex-col animate-in fade-in zoom-in duration-300 px-4 md:px-6">
+            <Settings />
           </div>
         )}
       </main>

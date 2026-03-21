@@ -89,7 +89,7 @@ export function useRealtimeNote({ noteId, onRemoteUpdate }: UseRealtimeNoteOptio
       channelRef.current = null;
       setPresenceUsers([]);
     };
-  }, [noteId, user]);
+  }, [noteId, user, onRemoteUpdate]);
 
   const trackTyping = useCallback(
     (isTyping: boolean) => {

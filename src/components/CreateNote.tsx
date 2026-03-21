@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Plus, Pin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,26 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // Use refs to avoid stale closures in the mousedown handler
+  const titleRef = useRef(title);
+  const contentRef = useRef(content);
+  const isPinnedRef = useRef(isPinned);
+  titleRef.current = title;
+  contentRef.current = content;
+  isPinnedRef.current = isPinned;
+
+  const closeAndSave = useCallback(async () => {
+    const t = titleRef.current.trim();
+    const c = contentRef.current.trim();
+    if (t || c) {
+      await onCreateNote({ title: titleRef.current, content: contentRef.current, color: "default", is_pinned: isPinnedRef.current, is_checklist: false });
+    }
+    setTitle("");
+    setContent("");
+    setIsPinned(false);
+    setExpanded(false);
+  }, [onCreateNote]);
+
   useEffect(() => {
     if (!expanded) return;
     const handler = (e: MouseEvent) => {
@@ -24,21 +44,11 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
         btnRef.current?.contains(target) ||
         panelRef.current?.contains(target)
       ) return;
-      handleClose();
+      closeAndSave();
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, [title, content, expanded]);
-
-  const handleClose = async () => {
-    if (title.trim() || content.trim()) {
-      await onCreateNote({ title, content, color: "default", is_pinned: isPinned, is_checklist: false });
-    }
-    setTitle("");
-    setContent("");
-    setIsPinned(false);
-    setExpanded(false);
-  };
+  }, [expanded, closeAndSave]);
 
   const handleCancel = () => {
     setTitle("");
@@ -52,16 +62,14 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
       {/* Backdrop overlay */}
       <div
         className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]"
-        onClick={handleClose}
+        onClick={closeAndSave}
       />
 
       <div
         ref={panelRef}
         className={cn(
           "fixed z-[70]",
-          // Mobile: bottom sheet
           "inset-x-0 bottom-0",
-          // Desktop: centered top sheet
           "sm:inset-auto sm:top-[80px] sm:left-1/2 sm:-translate-x-1/2",
           "w-full sm:w-[500px] sm:max-w-[calc(100vw-2rem)]",
           "glass-modal rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl",
@@ -107,7 +115,7 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
               Cancel
             </button>
             <button
-              onClick={handleClose}
+              onClick={closeAndSave}
               className="glass-button px-4 py-1.5 text-sm font-medium text-foreground bg-primary/20 hover:bg-primary/30"
             >
               Save
