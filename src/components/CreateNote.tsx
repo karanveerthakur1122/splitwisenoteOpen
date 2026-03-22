@@ -118,7 +118,9 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
               <Pin className="h-4 w-4" fill={isPinned ? "currentColor" : "none"} aria-hidden="true" />
             </Button>
           </div>
+          <label htmlFor="create-note-content" className="sr-only">Note content</label>
           <textarea
+            id="create-note-content"
             placeholder="Take a note..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
