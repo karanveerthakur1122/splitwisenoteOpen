@@ -73,7 +73,11 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
       {/* Backdrop overlay */}
       <div
         className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]"
+        role="button"
+        tabIndex={-1}
+        aria-label="Close note editor"
         onClick={saving ? undefined : closeAndSave}
+        onKeyDown={(e) => { if (e.key === 'Escape' && !saving) closeAndSave(); }}
       />
 
       <div
