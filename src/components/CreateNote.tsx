@@ -158,7 +158,7 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
           "glass-button rounded-full p-2 outline-none w-9 h-9 flex items-center justify-center shrink-0 transition-transform duration-200",
           expanded && "bg-white/20 rotate-45"
         )}
-        title={expanded ? "Close" : "Take a note"}
+        aria-label={expanded ? "Close note editor" : "Create a new note"}
       >
         <Plus className="h-4 w-4" />
       </button>
