@@ -35,7 +35,8 @@
     <!-- Inline critical CSS for initial loading spinner (avoids FOUC before main CSS loads) -->
     <style>
       body{font-family:Inter,system-ui,-apple-system,sans-serif;margin:0}
-      #app-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:12px}
+      #root{min-height:100vh}
+      #app-loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:9999;background:inherit}
       #app-loading p{font-size:14px;color:#888;margin:0}
       #app-loading .spinner{width:2rem;height:2rem;border:2px solid #3b82f6;border-top-color:transparent;border-radius:50%;animation:_spin .6s linear infinite}
       @keyframes _spin{to{transform:rotate(360deg)}}
