@@ -74,7 +74,7 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote, layoutMode, onToggl
           <button
             onClick={onToggleLayout}
             className="glass-button rounded-full p-2 outline-none w-9 h-9 flex items-center justify-center"
-            title={layoutMode === "card" ? "Switch to grid view" : "Switch to card view"}
+            aria-label={layoutMode === "card" ? "Switch to grid view" : "Switch to card view"}
           >
             {layoutMode === "card" ? (
               <LayoutGrid className="h-4 w-4" />
