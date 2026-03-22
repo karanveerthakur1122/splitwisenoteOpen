@@ -88,7 +88,7 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote, layoutMode, onToggl
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="glass-button rounded-full p-0.5 outline-none">
+              <button className="glass-button rounded-full p-0.5 outline-none" aria-label="Account menu">
                 <Avatar className="h-8 w-8">
                   <AvatarFallback className="bg-primary/20 text-primary text-xs font-semibold">
                     {initials}
