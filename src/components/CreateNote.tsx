@@ -113,8 +113,9 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
               size="icon"
               onClick={() => setIsPinned(!isPinned)}
               className={cn("shrink-0 hover:bg-white/10 h-8 w-8", isPinned && "text-primary")}
+              aria-label={isPinned ? "Unpin note" : "Pin note"}
             >
-              <Pin className="h-4 w-4" fill={isPinned ? "currentColor" : "none"} />
+              <Pin className="h-4 w-4" fill={isPinned ? "currentColor" : "none"} aria-hidden="true" />
             </Button>
           </div>
           <textarea
