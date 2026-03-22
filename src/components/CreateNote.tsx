@@ -99,7 +99,9 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
           </div>
 
           <div className="flex items-center gap-2">
+            <label htmlFor="create-note-title" className="sr-only">Note title</label>
             <input
+              id="create-note-title"
               placeholder="Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
