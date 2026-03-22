@@ -56,10 +56,12 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote, layoutMode, onToggl
 
         <div className="flex-1 min-w-0">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <label htmlFor="search-notes" className="sr-only">Search notes</label>
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
               ref={inputRef}
-              type="text"
+              id="search-notes"
+              type="search"
               placeholder="Search notes..."
               value={localQuery}
               onChange={handleSearchInput}
@@ -72,7 +74,7 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote, layoutMode, onToggl
           <button
             onClick={onToggleLayout}
             className="glass-button rounded-full p-2 outline-none w-9 h-9 flex items-center justify-center"
-            title={layoutMode === "card" ? "Switch to grid view" : "Switch to card view"}
+            aria-label={layoutMode === "card" ? "Switch to grid view" : "Switch to card view"}
           >
             {layoutMode === "card" ? (
               <LayoutGrid className="h-4 w-4" />
@@ -86,7 +88,7 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote, layoutMode, onToggl
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="glass-button rounded-full p-0.5 outline-none">
+              <button className="glass-button rounded-full p-0.5 outline-none" aria-label="Account menu">
                 <Avatar className="h-8 w-8">
                   <AvatarFallback className="bg-primary/20 text-primary text-xs font-semibold">
                     {initials}

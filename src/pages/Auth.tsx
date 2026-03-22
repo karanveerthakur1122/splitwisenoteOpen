@@ -39,7 +39,7 @@ const Auth = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-8">
         <div className="flex flex-col items-center gap-3">
           <div className="glass-button rounded-2xl p-4">
@@ -123,7 +123,7 @@ const Auth = () => {
           </button>
         </p>
       </div>
-    </div>
+    </main>
   );
 };
 

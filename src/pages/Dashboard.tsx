@@ -4,14 +4,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { useNotes, type Note } from "@/hooks/useNotes";
 import Header from "@/components/Header";
 import CreateNote from "@/components/CreateNote";
-import NoteGrid from "@/components/NoteGrid";
+const NoteGrid = lazy(() => import("@/components/NoteGrid"));
 import { useRealtimeNotesList } from "@/hooks/useRealtimeNote";
 import { useAllExpenses } from "@/hooks/useAllExpenses";
 import { supabase } from "@/integrations/supabase/client";
-import InstallBanner from "@/components/InstallBanner";
+const InstallBanner = lazy(() => import("@/components/InstallBanner"));
 import { useParallaxBackground } from "@/hooks/useParallaxBackground";
-import EdgeSwipeDrawer from "@/components/EdgeSwipeDrawer";
-import Settings from "@/components/Settings";
+const EdgeSwipeDrawer = lazy(() => import("@/components/EdgeSwipeDrawer"));
+const Settings = lazy(() => import("@/components/Settings"));
 import { useLayoutMode } from "@/hooks/useLayoutMode";
 
 const NoteEditorDialog = lazy(() => import("@/components/NoteEditorDialog"));
@@ -113,7 +113,9 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen glass-noise animate-in fade-in duration-500">
-      <EdgeSwipeDrawer onNavigate={setActiveSection} activeSection={activeSection} />
+      <Suspense fallback={null}>
+        <EdgeSwipeDrawer onNavigate={setActiveSection} activeSection={activeSection} />
+      </Suspense>
       <Header 
         searchQuery={searchQuery} 
         onSearchChange={setSearchQuery} 
@@ -135,28 +137,32 @@ const Dashboard = () => {
                 <p className="text-muted-foreground max-w-sm">Items you delete will appear here.</p>
               </div>
             ) : (
-              <NoteGrid
-                pinnedNotes={filteredPinned}
-                otherNotes={filteredOther}
-                sharedNotes={filteredShared}
-                onUpdate={updateNote}
-                onDelete={(id) => deleteNote(id, activeSection === "trash")}
-                onRestore={restoreNote}
-                isTrashView={activeSection === "trash"}
-                isArchiveView={activeSection === "archived"}
-                onClickNote={setEditingNote}
-                onShare={setSharingNote}
-                loading={loading}
-                isCreating={isCreating}
-                expensesByNote={expensesByNote}
-                profileMap={profileMap}
-                layoutMode={layoutMode}
-              />
+              <Suspense fallback={<div className="h-64 flex items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>}>
+                <NoteGrid
+                  pinnedNotes={filteredPinned}
+                  otherNotes={filteredOther}
+                  sharedNotes={filteredShared}
+                  onUpdate={updateNote}
+                  onDelete={(id) => deleteNote(id, activeSection === "trash")}
+                  onRestore={restoreNote}
+                  isTrashView={activeSection === "trash"}
+                  isArchiveView={activeSection === "archived"}
+                  onClickNote={setEditingNote}
+                  onShare={setSharingNote}
+                  loading={loading}
+                  isCreating={isCreating}
+                  expensesByNote={expensesByNote}
+                  profileMap={profileMap}
+                  layoutMode={layoutMode}
+                />
+              </Suspense>
             )}
           </>
         ) : (
           <div className="flex flex-col animate-in fade-in zoom-in duration-300 px-4 md:px-6">
-            <Settings />
+            <Suspense fallback={<div className="h-32 flex items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>}>
+              <Settings />
+            </Suspense>
           </div>
         )}
       </main>
@@ -184,7 +190,9 @@ const Dashboard = () => {
           onGetCollaborators={getCollaborators}
         />
       </Suspense>
-      <InstallBanner />
+      <Suspense fallback={null}>
+        <InstallBanner />
+      </Suspense>
     </div>
   );
 };
