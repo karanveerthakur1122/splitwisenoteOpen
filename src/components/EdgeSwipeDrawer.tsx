@@ -71,6 +71,9 @@ const EdgeSwipeDrawer = ({ onNavigate, activeSection = "all" }: EdgeSwipeDrawerP
         className="fixed inset-0 z-40 bg-black/80 backdrop-blur-sm"
         style={{ opacity: overlayOpacity, pointerEvents: isOpen ? "auto" : "none" }}
         onClick={closeDrawer}
+        role="button"
+        tabIndex={-1}
+        aria-label="Close navigation menu"
       />
 
       {/* Drawer panel */}

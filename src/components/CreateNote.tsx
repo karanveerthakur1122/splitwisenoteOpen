@@ -73,7 +73,11 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
       {/* Backdrop overlay */}
       <div
         className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60]"
+        role="button"
+        tabIndex={-1}
+        aria-label="Close note editor"
         onClick={saving ? undefined : closeAndSave}
+        onKeyDown={(e) => { if (e.key === 'Escape' && !saving) closeAndSave(); }}
       />
 
       <div
@@ -95,7 +99,9 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
           </div>
 
           <div className="flex items-center gap-2">
+            <label htmlFor="create-note-title" className="sr-only">Note title</label>
             <input
+              id="create-note-title"
               placeholder="Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -107,11 +113,14 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
               size="icon"
               onClick={() => setIsPinned(!isPinned)}
               className={cn("shrink-0 hover:bg-white/10 h-8 w-8", isPinned && "text-primary")}
+              aria-label={isPinned ? "Unpin note" : "Pin note"}
             >
-              <Pin className="h-4 w-4" fill={isPinned ? "currentColor" : "none"} />
+              <Pin className="h-4 w-4" fill={isPinned ? "currentColor" : "none"} aria-hidden="true" />
             </Button>
           </div>
+          <label htmlFor="create-note-content" className="sr-only">Note content</label>
           <textarea
+            id="create-note-content"
             placeholder="Take a note..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
@@ -149,7 +158,7 @@ const CreateNote = ({ onCreateNote }: CreateNoteProps) => {
           "glass-button rounded-full p-2 outline-none w-9 h-9 flex items-center justify-center shrink-0 transition-transform duration-200",
           expanded && "bg-white/20 rotate-45"
         )}
-        title={expanded ? "Close" : "Take a note"}
+        aria-label={expanded ? "Close note editor" : "Create a new note"}
       >
         <Plus className="h-4 w-4" />
       </button>
