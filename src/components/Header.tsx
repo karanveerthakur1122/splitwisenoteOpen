@@ -56,10 +56,12 @@ const Header = ({ searchQuery, onSearchChange, onCreateNote, layoutMode, onToggl
 
         <div className="flex-1 min-w-0">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <label htmlFor="search-notes" className="sr-only">Search notes</label>
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
               ref={inputRef}
-              type="text"
+              id="search-notes"
+              type="search"
               placeholder="Search notes..."
               value={localQuery}
               onChange={handleSearchInput}
